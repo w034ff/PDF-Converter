@@ -1,19 +1,22 @@
 {
   "onnxruntime": {
     "version": "1.31.1",
+    "nuget": {
+      "sha256": "6871ccbc97f3d5bdb4095a1dcec33aa78d56f6ed8de5980ef5fa1d9f2e7c679a"
+    },
     "assets": {
       "linux": {
         "file": "onnxruntime-linux-x64-1.31.1.tgz",
-        "sha256": "c849e36a1ef3e22d4ff217b9d1ce4a3cf5b9467b975610913ae959ad5b16bdc9",
-        "library": "onnxruntime-linux-x64-1.31.1/lib/libonnxruntime.so.1.31.1",
+        "sha256": "5572098172f4fcb138bfe2088a96b6e8336b28a67fdc1bb2d0e5c87b870044e5",
+        "library": "onnxruntime-linux-x64-1.31.1/libonnxruntime.so",
         "libraryName": "libonnxruntime.so",
         "license": "onnxruntime-linux-x64-1.31.1/LICENSE",
         "notices": "onnxruntime-linux-x64-1.31.1/ThirdPartyNotices.txt"
       },
       "windows": {
         "file": "onnxruntime-win-x64-1.31.1.zip",
-        "sha256": "5869e26bb25314375f2d5ef1877e3ea06b1543d6c710e6e4a1ec2f7177ab4b2c",
-        "library": "onnxruntime-win-x64-1.31.1/lib/onnxruntime.dll",
+        "sha256": "9bbe707e8be47d1e9655edaf5a85bcf4cd3162b6fab6922c1b4d3bdf33e9bb26",
+        "library": "onnxruntime-win-x64-1.31.1/onnxruntime.dll",
         "libraryName": "onnxruntime.dll",
         "license": "onnxruntime-win-x64-1.31.1/LICENSE",
         "notices": "onnxruntime-win-x64-1.31.1/ThirdPartyNotices.txt"
