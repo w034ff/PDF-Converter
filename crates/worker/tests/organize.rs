@@ -15,6 +15,7 @@ mod organize_fixtures;
 mod worker_paths;
 
 use image::RgbImage;
+use lopdf::{Document, Object};
 use pdfconv_core::ErrorCode;
 use pdfconv_worker::client::{ORGANIZE_STEP_TIMEOUT, StreamPart, WorkerError, WorkerProcess};
 use pdfconv_worker::protocol::{
@@ -251,6 +252,82 @@ fn count(haystack: &[u8], needle: &str) -> usize {
         .windows(needle.len())
         .filter(|window| *window == needle.as_bytes())
         .count()
+}
+
+/// The keys of a link annotation that `link_frames` reads, in the order it writes them.
+const LINK_FRAME_KEYS: [&[u8]; 6] = [b"Rect", b"Border", b"C", b"H", b"BS", b"F"];
+
+/// The link annotations of `pdf`, each written as those of `LINK_FRAME_KEYS` it has, such as
+/// `/Rect[20 100 120 130]/Border[0 0 3]/C[0 1 0]/F 4`. The file is read back, and a number is
+/// written the shortest way (`20` for both `20` and `20.0`), so a check holds however lopdf
+/// spells the numbers it writes.
+fn link_frames(pdf: &[u8]) -> Vec<String> {
+    let doc = Document::load_mem(pdf).expect("the output reads back");
+    let mut frames = Vec::new();
+    for page_id in doc.get_pages().into_values() {
+        let page = doc.get_dictionary(page_id).expect("a page dictionary");
+        let Ok(annots) = page.get(b"Annots") else {
+            continue;
+        };
+        let annots = resolve(&doc, annots).as_array().expect("an /Annots array");
+        for annot in annots {
+            let annot = resolve(&doc, annot).as_dict().expect("an annotation");
+            if annot.get(b"Subtype").and_then(Object::as_name).ok() != Some(b"Link".as_slice()) {
+                continue;
+            }
+            let frame: String = LINK_FRAME_KEYS
+                .iter()
+                .filter_map(|&key| Some(pdf_entry(&doc, key, annot.get(key).ok()?)))
+                .collect();
+            frames.push(frame);
+        }
+    }
+    frames
+}
+
+fn has_link_frame(pdf: &[u8], frame: &str) -> bool {
+    link_frames(pdf).iter().any(|found| found == frame)
+}
+
+fn has_link_frame_with(pdf: &[u8], part: &str) -> bool {
+    link_frames(pdf).iter().any(|found| found.contains(part))
+}
+
+fn resolve<'a>(doc: &'a Document, object: &'a Object) -> &'a Object {
+    doc.dereference(object)
+        .expect("a reference that resolves")
+        .1
+}
+
+/// `/key` and its value as a PDF writer puts them, with a blank only before a number.
+fn pdf_entry(doc: &Document, key: &[u8], value: &Object) -> String {
+    let value = pdf_value(doc, value);
+    let blank = if value.starts_with(['/', '[', '<']) {
+        ""
+    } else {
+        " "
+    };
+    format!("/{}{blank}{value}", String::from_utf8_lossy(key))
+}
+
+fn pdf_value(doc: &Document, object: &Object) -> String {
+    match resolve(doc, object) {
+        Object::Integer(number) => number.to_string(),
+        Object::Real(number) => number.to_string(),
+        Object::Name(name) => format!("/{}", String::from_utf8_lossy(name)),
+        Object::Array(items) => {
+            let items: Vec<String> = items.iter().map(|item| pdf_value(doc, item)).collect();
+            format!("[{}]", items.join(" "))
+        }
+        Object::Dictionary(dict) => {
+            let entries: String = dict
+                .iter()
+                .map(|(key, value)| pdf_entry(doc, key, value))
+                .collect();
+            format!("<<{entries}>>")
+        }
+        other => format!("{other:?}"),
+    }
 }
 
 #[test]
@@ -1008,8 +1085,8 @@ fn leaving_pages_out_lifts_the_bookmarks_below_them_and_drops_the_links_to_them(
 
     // The two links before it are gone, and the URL link still takes its frame from the third
     // link of the page, not from the first.
-    assert!(contains(&bytes, "/Rect[20 190 120 220]/C[0 0 1]/F 4"));
-    assert!(!contains(&bytes, "/Border[0 0 0]"));
+    assert!(has_link_frame(&bytes, "/Rect[20 190 120 220]/C[0 0 1]/F 4"));
+    assert!(!has_link_frame_with(&bytes, "/Border[0 0 0]"));
 
     // Page 3 alone: Part A is a heading with nothing kept below it, so it goes too.
     let (got, _) = run(&mut worker, &[2]);
@@ -1124,9 +1201,9 @@ fn the_frames_of_links_are_kept_on_pages_that_are_flattened_and_on_those_that_ar
         // Page 4.
         "/Rect[20 100 120 130]/Border[0 0 1]/C[0.5 0 0.5]/F 4",
     ] {
-        assert!(contains(&output.bytes, frame), "no link with {frame}");
+        assert!(has_link_frame(&output.bytes, frame), "no link with {frame}");
     }
-    assert!(!contains(&output.bytes, "/Border[0 0 0]"));
+    assert!(!has_link_frame_with(&output.bytes, "/Border[0 0 0]"));
 }
 
 /// A copy of `organize_links.pdf` with an object of `hole` bytes of zeros (a hole in the file,
@@ -1179,13 +1256,13 @@ fn a_source_too_large_to_read_again_still_gives_its_bookmarks_and_links_but_no_f
     assert_eq!(inspect(&output.bytes, None), links_pdf_as_it_is());
     // Not read: no view settings, and no frame for the link of the flattened page.
     assert!(!has_view_settings(&output.bytes));
-    assert!(contains(
+    assert!(has_link_frame(
         &output.bytes,
         "/Rect[20 100 120 130]/Border[0 0 0]/F 4"
     ));
-    assert!(!contains(&output.bytes, "/Border[0 0 3]"));
+    assert!(!has_link_frame_with(&output.bytes, "/Border[0 0 3]"));
     // The links of the page that was not flattened have their frames from pdfium's copy.
-    assert!(contains(
+    assert!(has_link_frame(
         &output.bytes,
         "/Rect[20 270 120 300]/Border[0 0 2]/C[1 0 0]/H/O/F 4"
     ));
@@ -1237,7 +1314,7 @@ fn a_source_with_a_password_is_read_again_with_it() {
 
     assert_eq!(inspect(&output.bytes, None), links_pdf_as_it_is());
     assert!(has_view_settings(&output.bytes));
-    assert!(contains(
+    assert!(has_link_frame(
         &output.bytes,
         "/Rect[20 100 120 130]/Border[0 0 3]/C[0 1 0]/F 4"
     ));
