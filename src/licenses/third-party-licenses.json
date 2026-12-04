@@ -728,7 +728,7 @@
         },
         {
           "name": "pdfium-render",
-          "version": "0.9.4",
+          "version": "0.9.6",
           "ecosystem": "cargo"
         },
         {
@@ -2961,7 +2961,7 @@
       "packages": [
         {
           "name": "pdfium-binaries",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -2973,7 +2973,7 @@
       "packages": [
         {
           "name": "pdfium/abseil.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -2985,7 +2985,7 @@
       "packages": [
         {
           "name": "pdfium/agg23.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -2997,7 +2997,7 @@
       "packages": [
         {
           "name": "pdfium/dragonbox-Apache2-LLVM.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3009,7 +3009,7 @@
       "packages": [
         {
           "name": "pdfium/dragonbox-Boost.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3021,7 +3021,7 @@
       "packages": [
         {
           "name": "pdfium/fast_float.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3033,7 +3033,7 @@
       "packages": [
         {
           "name": "pdfium/freetype.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3045,7 +3045,7 @@
       "packages": [
         {
           "name": "pdfium/harfbuzz.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3057,7 +3057,7 @@
       "packages": [
         {
           "name": "pdfium/highway.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3069,7 +3069,7 @@
       "packages": [
         {
           "name": "pdfium/icu.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3081,7 +3081,7 @@
       "packages": [
         {
           "name": "pdfium/lcms.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3093,7 +3093,7 @@
       "packages": [
         {
           "name": "pdfium/libjpeg_turbo.ijg",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3105,7 +3105,7 @@
       "packages": [
         {
           "name": "pdfium/libjpeg_turbo.md",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3117,7 +3117,7 @@
       "packages": [
         {
           "name": "pdfium/libopenjpeg.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3129,7 +3129,7 @@
       "packages": [
         {
           "name": "pdfium/libpng.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3141,7 +3141,7 @@
       "packages": [
         {
           "name": "pdfium/llvm-libc.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3153,7 +3153,7 @@
       "packages": [
         {
           "name": "pdfium/pdfium.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3165,7 +3165,7 @@
       "packages": [
         {
           "name": "pdfium/simdutf.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
@@ -3177,7 +3177,7 @@
       "packages": [
         {
           "name": "pdfium/zlib.txt",
-          "version": "chromium/8125",
+          "version": "chromium/8179",
           "ecosystem": "native"
         }
       ]
