@@ -67,7 +67,7 @@
 | ライセンス | `cargo-about`、`cargo-deny`、`license-checker-rseidelsohn`、pdfium の同梱ライセンス（§8.3） | NFR-05 |
 
 - ライブラリは実装開始時点の最新安定版とし、`Cargo.lock` と `package-lock.json` をコミットして固定する。
-- `pdfium-render` の pdfium の API の版を選ぶ機能（`pdfium_NNNN`）は、同梱する pdfium の版以下で最も新しいものを明示する（2026-11 時点では、同梱の 8125 に対して `pdfium_7881`。スパイクはこの組み合わせで動いた）。`pdfium_latest` は使わない（crate の更新で API の版が同梱の pdfium より新しくならないようにするため）。
+- `pdfium-render` の pdfium の API の版を選ぶ機能（`pdfium_NNNN`）は、同梱する pdfium の版以下で最も新しいものを明示する（2026-12 時点では、同梱の 8179 に対して `pdfium_8125`。スパイクはこの組み合わせで動いた）。`pdfium_latest` は使わない（crate の更新で API の版が同梱の pdfium より新しくならないようにするため）。
 - Tauri のプラグインは `tauri-plugin-dialog` だけを使い、Rust 側からだけ呼ぶ（§9）。
 - `ort` はリリース候補の版（2.0.0-rc）しかない（2026-10 時点）。版を `=` で固定し、安定版が出たら §9 の依存の入手経路の規則（公開から 7 日）で移る。onnxruntime は実行時に読み込み（`load-dynamic`）、`ort` の既定のビルド時の取得（pyke の配布物）は使わない（§8.5 で版とハッシュを固定して取得するため）。
 

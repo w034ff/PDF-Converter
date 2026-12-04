@@ -1,14 +1,14 @@
 {
-  "release": "chromium/8125",
+  "release": "chromium/8179",
   "assets": {
     "linux": {
       "file": "pdfium-linux-x64.tgz",
-      "sha256": "e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659",
+      "sha256": "b4766a6bf2856efbcc6c3cc7d6ae9022bdc6bb36ddc1acdd92d1f1873f773f4b",
       "library": "lib/libpdfium.so"
     },
     "windows": {
       "file": "pdfium-win-x64.tgz",
-      "sha256": "9a964261760cff52570aabf038ab346d3a5034dd8b30d0d5fe8861235d356b8b",
+      "sha256": "836a77c9053f624839c66010cddea7b675628a36b8831d2330178bb169d241b6",
       "library": "bin/pdfium.dll"
     }
   }
