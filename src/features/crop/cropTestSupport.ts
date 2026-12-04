@@ -367,6 +367,24 @@ export function boxPt(element: HTMLElement): [number, number, number, number] {
 }
 
 /**
+ * Decimal places `toBeCloseTo` can hold a point read back by `boxPt` to.
+ * A style's length reads back with six significant digits, as in browsers
+ * (CSSOM), so a few hundred pixels keep three decimals; dividing by `pxPerPt`
+ * can carry that rounding just past the 0.0005 that three places allow.
+ */
+export const BOX_PT_DIGITS = 2;
+
+/** Expects an element drawn on the page to lie at `expected`, in points. */
+export function expectBox(
+  element: HTMLElement,
+  expected: readonly [number, number, number, number],
+) {
+  boxPt(element).forEach((value, index) => {
+    expect(value).toBeCloseTo(expected[index], BOX_PT_DIGITS);
+  });
+}
+
+/**
  * The layer the page's pointer events are handled on. A captured pointer's
  * moves and release reach it whatever the pointer is over.
  */

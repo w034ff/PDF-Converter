@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   areaRows,
   boxPt,
+  BOX_PT_DIGITS,
   candidate,
   flush,
   installFakeObjectUrls,
@@ -147,11 +148,14 @@ describe("the keys", () => {
     await flush();
     expect(boxPt(screen.getByTestId("crop-area"))[0]).toBeCloseTo(
       before[0] + 30,
-      3,
+      BOX_PT_DIGITS,
     );
 
     ctrl(document.body, "z");
     await flush();
-    expect(boxPt(screen.getByTestId("crop-area"))[0]).toBeCloseTo(before[0], 3);
+    expect(boxPt(screen.getByTestId("crop-area"))[0]).toBeCloseTo(
+      before[0],
+      BOX_PT_DIGITS,
+    );
   });
 });
