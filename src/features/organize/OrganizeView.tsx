@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import {
   ChevronDownIcon,
-  CloseIcon,
   DropZone,
   ErrorDisplay,
   MenuButton,
@@ -23,7 +22,7 @@ import {
 } from "../../state";
 import { OutputDirError } from "../output";
 import { PasswordDialog } from "../pdf-to-images/PasswordDialog";
-import { formatSkippedDetails } from "../shared/skipped";
+import { formatSkippedDetails, formatSkippedSummary } from "../shared/skipped";
 import { KeyHintsDialog } from "../shortcuts/KeyHintsDialog";
 import { OrganizeBand } from "./OrganizeBand";
 import { OrganizeClearDialog } from "./OrganizeClearDialog";
@@ -113,12 +112,7 @@ export function OrganizeView() {
     skippedDetails === null
       ? null
       : formatMessage(t.organize.skippedNotice, { details: skippedDetails });
-  const skippedInlineText =
-    skippedDetails === null
-      ? null
-      : formatMessage(t.pdfToImages.batch.skippedSummary, {
-          details: skippedDetails,
-        });
+  const skippedSummary = formatSkippedSummary(t, notice?.skipped ?? null);
   const dismissSkipped = () => {
     if (notice === null) {
       return;
@@ -186,17 +180,13 @@ export function OrganizeView() {
         onShowKeyHints={openHints}
         onDelete={() => gridRef.current?.focusAfterDeleting()}
         skippedSummary={
-          skippedInlineText !== null && (
-            <span role="status" className="organize-band-skipped">
-              <span>{skippedInlineText}</span>
-              <button
-                type="button"
-                className="icon-btn organize-band-skipped-dismiss"
-                aria-label={t.errors.dismiss}
-                onClick={dismissSkipped}
-              >
-                <CloseIcon size={12} />
-              </button>
+          skippedSummary !== null && (
+            <span
+              role="status"
+              className="hint organize-band-skipped"
+              title={skippedSummary}
+            >
+              {skippedSummary}
             </span>
           )
         }

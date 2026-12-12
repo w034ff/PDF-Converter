@@ -242,14 +242,9 @@ describe("adding PDFs", () => {
     expect(
       screen.getByText("（対象外：非対応 2件、フォルダ 1件、重複 3件）"),
     ).toBeInTheDocument();
-
-    // The skipped notice can be dismissed manually with its close button.
-    const notice = screen.getByRole("status");
-    fireEvent.click(within(notice).getByRole("button", { name: "閉じる" }));
-    expect(screen.queryByText(/対象外/)).not.toBeInTheDocument();
   });
 
-  it("clears the skipped notice once the user edits pages", async () => {
+  it("keeps the note of what was left out while the pages are edited", async () => {
     await openOrganizeTab({
       handlers: {
         add_organize_pdfs: () =>
@@ -259,11 +254,13 @@ describe("adding PDFs", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
     await flush();
-    expect(screen.getByText(/対象外/)).toBeInTheDocument();
-
     pressCell(cellOf(1, 1));
     fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
-    expect(screen.queryByText(/対象外/)).not.toBeInTheDocument();
+
+    expect(screen.getByText("（対象外：重複 1件）")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("status")).queryByRole("button"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a failure to add in a band that can be closed", async () => {

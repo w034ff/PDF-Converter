@@ -736,18 +736,6 @@ function redo(state: OrganizeState): OrganizeState {
   });
 }
 
-/** Drops the "not added" summary once the user moves on to editing or changing PDFs. */
-function clearSkippedNotice(state: OrganizeState): OrganizeState {
-  if (state.notice === null || state.notice.skipped === null) {
-    return state;
-  }
-  const nextNotice =
-    state.notice.error === null
-      ? null
-      : { skipped: null, error: state.notice.error };
-  return { ...state, notice: nextNotice };
-}
-
 export function organizeReducer(
   state: OrganizeState,
   action: OrganizeAction,
@@ -757,9 +745,9 @@ export function organizeReducer(
       return addPdfs(state, action.items);
     case "ORGANIZE_PDF_REMOVED":
     case "ORGANIZE_PDF_REPLACED":
-      return clearSkippedNotice(removePdf(state, action.id));
+      return removePdf(state, action.id);
     case "ORGANIZE_PDFS_UNLOCKED":
-      return clearSkippedNotice(unlockPdfs(state, action.items));
+      return unlockPdfs(state, action.items);
     case "ORGANIZE_CLEARED":
       if (state.pdfs.length === 0 && state.notice === null) {
         return state;
@@ -789,29 +777,23 @@ export function organizeReducer(
     case "ORGANIZE_FOCUSED":
       return focus(state, action.key, action.extend === true);
     case "ORGANIZE_PAGES_MOVED":
-      return clearSkippedNotice(
-        movePages(state, action.keys, action.insertIndex),
-      );
+      return movePages(state, action.keys, action.insertIndex);
     case "ORGANIZE_PAGES_ROTATED":
-      return clearSkippedNotice(
-        rotatePages(state, action.keys, action.direction),
-      );
+      return rotatePages(state, action.keys, action.direction);
     case "ORGANIZE_PAGES_DELETED":
-      return clearSkippedNotice(deletePages(state, action.keys));
+      return deletePages(state, action.keys);
     case "ORGANIZE_BREAK_TOGGLED":
-      return clearSkippedNotice(toggleBreak(state, action.key));
+      return toggleBreak(state, action.key);
     case "ORGANIZE_BREAKS_EACH_PAGE":
-      return clearSkippedNotice(breaksWhere(state, () => true));
+      return breaksWhere(state, () => true);
     case "ORGANIZE_BREAKS_EACH_PDF":
-      return clearSkippedNotice(
-        breaksWhere(state, (page, previous) => page.id !== previous.id),
-      );
+      return breaksWhere(state, (page, previous) => page.id !== previous.id);
     case "ORGANIZE_BREAKS_CLEARED":
-      return clearSkippedNotice(withBreaks(state, NO_KEYS));
+      return withBreaks(state, NO_KEYS);
     case "ORGANIZE_UNDO":
-      return clearSkippedNotice(undo(state));
+      return undo(state);
     case "ORGANIZE_REDO":
-      return clearSkippedNotice(redo(state));
+      return redo(state);
     case "SET_ORGANIZE_ENCRYPT":
       return state.encrypt === action.encrypt
         ? state
