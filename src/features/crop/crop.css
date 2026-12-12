@@ -773,9 +773,11 @@
   font-weight: 500;
 }
 
+/* Quieter than the kind it follows: it tells the file's number, not what
+   the area is. */
 .crop-area-number {
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .crop-area-overlaid {

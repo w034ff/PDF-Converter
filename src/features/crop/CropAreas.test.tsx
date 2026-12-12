@@ -431,8 +431,8 @@ describe("the menu of areas to add", () => {
       await addMenuItem("このページの候補をすべて追加");
 
       expect(areaRows().map((row) => rowText(row))).toEqual([
-        expect.stringContaining("#1グラフ"),
-        expect.stringContaining("#2表"),
+        expect.stringContaining("グラフ#1"),
+        expect.stringContaining("表#2"),
       ]);
       expect(areaRows().map((row) => row.dataset.key)).toEqual(["2", "1"]);
       expect(selectedAreas()).toHaveLength(0);
@@ -503,9 +503,9 @@ describe("the list of areas", () => {
     await addMenuItem("このページの候補をすべて追加");
 
     expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
-      expect.stringMatching(/^p\.1#1グラフ/),
-      expect.stringMatching(/^p\.1#2表/),
-      expect.stringMatching(/^p\.3#1手動範囲/),
+      expect.stringMatching(/^p\.1グラフ#1/),
+      expect.stringMatching(/^p\.1表#2/),
+      expect.stringMatching(/^p\.3手動範囲#1/),
     ]);
     expect(areaRows().map((row) => row.dataset.key)).toEqual(["3", "2", "1"]);
 
@@ -515,8 +515,8 @@ describe("the list of areas", () => {
     );
     expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
       expect.stringMatching(/^p\.1グラフ/),
-      expect.stringMatching(/^p\.1#1表/),
-      expect.stringMatching(/^p\.3#1手動範囲/),
+      expect.stringMatching(/^p\.1表#1/),
+      expect.stringMatching(/^p\.3手動範囲#1/),
     ]);
   });
 

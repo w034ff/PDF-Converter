@@ -180,12 +180,10 @@ function CropAreaRow({ pdf, area, exportNumber }: CropAreaRowProps) {
         <AreaPreview pdf={pdf} area={area} />
         <span id={detailsId} className="crop-area-text">
           <span className="crop-area-head">
-            {exportNumber !== null && (
-              <span className="mono crop-badge crop-area-number">
-                #{exportNumber}
-              </span>
-            )}
             <span className="crop-area-kind">{kind}</span>
+            {exportNumber !== null && (
+              <span className="mono crop-area-number">#{exportNumber}</span>
+            )}
             {area.onTop === true && (
               <span
                 className="crop-badge crop-area-overlaid"

@@ -82,8 +82,8 @@ describe("starting the search of all pages", () => {
       { id: 7 },
     ]);
     expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
-      expect.stringMatching(/^p\.1#1グラフ/),
-      expect.stringMatching(/^p\.1#2表/),
+      expect.stringMatching(/^p\.1グラフ#1/),
+      expect.stringMatching(/^p\.1表#2/),
     ]);
     expect(
       screen
