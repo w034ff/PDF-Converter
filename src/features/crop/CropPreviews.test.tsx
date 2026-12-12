@@ -78,13 +78,13 @@ describe("the previews of the list of areas", () => {
     const src = rowImage(0)?.getAttribute("src") ?? "";
 
     fireEvent.click(
-      screen.getAllByRole("button", { name: "p.1 の手で選んだ範囲を削除" })[0],
+      screen.getAllByRole("button", { name: "p.1の手動範囲を削除" })[0],
     );
     await flush();
     expect(urls.revoke).not.toHaveBeenCalledWith(src);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を削除" }),
     );
     await flush();
     expect(urls.revoke).toHaveBeenCalledWith(src);
@@ -103,7 +103,7 @@ describe("the previews of the list of areas", () => {
     const src = rowImage(0)?.getAttribute("src") ?? "";
     expect(src).toMatch(/^blob:/);
 
-    fireEvent.click(screen.getByRole("button", { name: "別の PDF を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "別のPDFを開く" }));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "破棄して開く" }));
     await flush();

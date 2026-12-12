@@ -61,7 +61,7 @@ async function openPdf(
   const calls = mockCropIpc({ open_crop_pdf: () => pdf, ...handlers });
   render(<App initialNavLang="ja" initialSettings={null} />);
   openCropTab();
-  fireEvent.click(screen.getByRole("button", { name: "PDF を開く" }));
+  fireEvent.click(screen.getByRole("button", { name: "PDFを開く" }));
   await flush();
   await flush();
   return calls;
@@ -214,7 +214,7 @@ describe("the page", () => {
   it("shows the picture as a blob URL, sized to the page", async () => {
     await openPdf();
 
-    const image = screen.getByRole("img", { name: "report.pdf の 1 ページ" });
+    const image = screen.getByRole("img", { name: "report.pdfの1ページ" });
     expect(image).toHaveAttribute("src", expect.stringMatching(/^blob:/));
     const page = screen.getByTestId("crop-page");
     // 595 × 842 pt at 71.25 %: 800 px high.
@@ -344,7 +344,7 @@ describe("the page", () => {
         return [1];
       },
     });
-    expect(screen.getByRole("img", { name: /1 ページ/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /1ページ/ })).toBeInTheDocument();
 
     pickPage(2);
     await flush();
@@ -352,7 +352,7 @@ describe("the page", () => {
     expect(screen.queryByRole("img", { name: /ページ/ })).toBeNull();
     pageTwo.resolve([1]);
     await flush();
-    expect(screen.getByRole("img", { name: /2 ページ/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /2ページ/ })).toBeInTheDocument();
   });
 
   it("keeps the page's picture when the tab is left", async () => {
@@ -797,7 +797,7 @@ describe("when the analysis fails", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "候補を表示できません（レイアウトの解析を使えません）。範囲は手で選べます",
+      "自動検出を利用できないため候補を表示できません。切り出し範囲は手動で指定できます",
     );
     expect(liesUnderToolbar(screen.getByRole("status"))).toBe(true);
     expect(screen.queryByText("候補を探しています…")).toBeNull();
@@ -906,7 +906,7 @@ describe("an answer for a PDF that is no longer open", () => {
     });
     expect(callsOf(calls, "detect_layout").map((c) => c.args.id)).toEqual([7]);
 
-    fireEvent.click(screen.getByRole("button", { name: "別の PDF を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "別のPDFを開く" }));
     await flush();
     expect(screen.getByText("file-2.pdf")).toBeInTheDocument();
     expect(callsOf(calls, "detect_layout").map((c) => c.args.id)).toEqual([
@@ -934,7 +934,7 @@ describe("an answer for a PDF that is no longer open", () => {
     pickPage(3);
     await flush();
 
-    fireEvent.click(screen.getByRole("button", { name: "別の PDF を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "別のPDFを開く" }));
     await flush();
 
     expectPageShown(1, 4);

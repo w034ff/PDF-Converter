@@ -37,7 +37,7 @@ const REPORT = organizePdf(1, "annual-report.pdf", 3);
 const CONTRACT = organizePdf(2, "contract.pdf", 2);
 
 function saveButton(): HTMLElement {
-  return screen.getByRole("button", { name: "PDF を保存" });
+  return screen.getByRole("button", { name: "PDFを保存" });
 }
 
 function click(cell: HTMLElement) {
@@ -76,9 +76,9 @@ describe("saving the pages as one PDF", () => {
   it("sends the pages in the order of the grid, as they are turned", async () => {
     const { calls } = await openWithSave();
     click(cellOf(1, 1));
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     click(cellOf(2, 2));
-    fireEvent.click(screen.getByRole("button", { name: "左に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "左に回転" }));
     click(cellOf(1, 2));
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     pressCell(cellOf(2, 1));
@@ -207,7 +207,7 @@ describe("saving the pages as one PDF", () => {
 
     expect(saveButton()).toBeEnabled();
     expect(
-      screen.getByText(/5 ページを 1 つの PDF に結合します/),
+      screen.getByText(/5ページを1つのPDFに結合します/),
     ).toBeInTheDocument();
   });
 
@@ -218,7 +218,7 @@ describe("saving the pages as one PDF", () => {
 
     await emitJobProgress({ done: 2, total: 5, current: "annual-report.pdf" });
 
-    expect(screen.getByText("変換中：annual-report.pdf")).toBeInTheDocument();
+    expect(screen.getByText("保存中：annual-report.pdf")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "2",
@@ -267,7 +267,7 @@ describe("the pages of one PDF", () => {
 
     expect(saveButton()).toBeDisabled();
     const reason = screen.getByText(
-      "1 つの PDF は 10,000 ページまでです（今は 10001 ページ）。分割して保存してください",
+      "1つのPDFは10,000ページまでです（現在は10001ページ）。分割して保存してください",
     );
     expect(reason).toHaveClass("error-text");
   });
@@ -307,7 +307,7 @@ describe("what the bottom bar says before saving", () => {
 
     // 3 MB × 3 pages of 3 and 2 MB × 2 pages of 2: the whole of both, 5 MB.
     expect(
-      screen.getByText("5 ページを 1 つの PDF に結合します（約 5 MB）"),
+      screen.getByText("5ページを1つのPDFに結合します（約5 MB）"),
     ).toBeInTheDocument();
 
     click(cellOf(1, 1));
@@ -316,7 +316,7 @@ describe("what the bottom bar says before saving", () => {
 
     // A third of the first PDF's 3,000,000 bytes is gone: 2,000,000 + 2,000,000.
     expect(
-      screen.getByText("4 ページを 1 つの PDF に結合します（約 4 MB）"),
+      screen.getByText("4ページを1つのPDFに結合します（約4 MB）"),
     ).toBeInTheDocument();
   });
 
@@ -351,7 +351,7 @@ describe("what the bottom bar says after saving", () => {
     await finishSaving(answer, { savedName: "out.pdf", replacedId: null }, 5);
 
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("5 ページを 1 つの PDF に結合しました");
+    expect(status).toHaveTextContent("5ページを1つのPDFに結合しました");
     expect(status).toHaveClass("success-text");
     expect(status).not.toHaveTextContent("置き換えた");
   });
@@ -368,14 +368,14 @@ describe("what the bottom bar says after saving", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "5 ページを 1 つの PDF に結合しました · 置き換えた annual-report.pdf を一覧から外しました",
+      "5ページを1つのPDFに結合しました · 上書き保存したannual-report.pdfを一覧から外しました",
     );
     expect(callsOf(calls, "remove_organize_pdfs")).toHaveLength(0);
     expect(
-      screen.queryByRole("button", { name: "annual-report.pdf を外す" }),
+      screen.queryByRole("button", { name: "annual-report.pdfを外す" }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "contract.pdf を外す" }),
+      screen.getByRole("button", { name: "contract.pdfを外す" }),
     ).toBeInTheDocument();
     expect(cellOf(2, 1)).toBeInTheDocument();
     expect(() => cellOf(1, 1)).toThrow();
@@ -415,7 +415,7 @@ describe("what the bottom bar says after saving", () => {
     await flush();
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "キャンセルしました：PDF は保存していません",
+      "キャンセルしました：PDFは保存していません",
     );
   });
 
@@ -437,7 +437,7 @@ describe("what the bottom bar says after saving", () => {
 
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(
-      `PDF の保存に失敗しました（contract.pdf：${formatErrorMessage(error.code, error.detail, "ja")}）`,
+      `PDFの保存に失敗しました（contract.pdf：${formatErrorMessage(error.code, error.detail, "ja")}）`,
     );
     expect(status).toHaveClass("error-text");
   });
@@ -453,7 +453,7 @@ describe("what the bottom bar says after saving", () => {
     await flush();
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      `PDF の保存に失敗しました（${formatErrorMessage(error.code, error.detail, "ja")}）`,
+      `PDFの保存に失敗しました（${formatErrorMessage(error.code, error.detail, "ja")}）`,
     );
   });
 
@@ -485,15 +485,15 @@ describe("what the bottom bar says after saving", () => {
 
     click(cellOf(2, 1));
     expect(screen.getByRole("status")).toHaveTextContent(
-      "5 ページを 1 つの PDF に結合しました",
+      "5ページを1つのPDFに結合しました",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     await flush();
 
     expect(screen.queryByText(/に保存しました/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/5 ページを 1 つの PDF に結合します/),
+      screen.getByText(/5ページを1つのPDFに結合します/),
     ).toBeInTheDocument();
   });
 

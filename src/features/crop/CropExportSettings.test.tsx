@@ -53,7 +53,7 @@ async function renderApp(settings: Settings | null = null, open = true) {
   }
 }
 
-async function openPdf(name = "PDF を開く") {
+async function openPdf(name = "PDFを開く") {
   openCropTab(name === "Open PDF" ? "Crop" : "切り出し");
   fireEvent.click(screen.getByRole("button", { name }));
   await flush();
@@ -124,12 +124,14 @@ describe("opening and closing", () => {
       false,
     );
     expect(
-      screen.getByText("WebP · グレースケール · 300 dpi · 写真だけ"),
+      screen.getByText("WebP · グレースケール · 300 dpi · 写真の重なり除去"),
     ).toBeInTheDocument();
     cleanup();
 
     await renderApp(withCrop({ photoOnly: true }), false);
-    expect(screen.getByText(`${SUMMARY} · 写真だけ`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`${SUMMARY} · 写真の重なり除去`),
+    ).toBeInTheDocument();
   });
 
   it("says the line in English", async () => {
@@ -152,12 +154,14 @@ describe("opening and closing", () => {
     await renderApp(null);
     fireEvent.click(screen.getByRole("button", { name: "JPEG" }));
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     );
     fireEvent.click(screen.getByRole("button", { name: /書き出しの設定/ }));
 
     expect(
-      screen.getByText(`JPEG · カラー · 150 dpi · 写真は元の画質 · 写真だけ`),
+      screen.getByText(
+        `JPEG · カラー · 150 dpi · 写真は元の画質 · 写真の重なり除去`,
+      ),
     ).toBeInTheDocument();
   });
 });
@@ -175,13 +179,14 @@ describe("the fields", () => {
     });
     expect(native).toBeChecked();
     expect(
-      screen.getByText("解像度によらず、元の画質のまま書き出します"),
+      screen.getByText(
+        "解像度の設定にかかわらず、埋め込まれた元の画質のまま書き出します",
+      ),
     ).toBeInTheDocument();
-    const only = screen.getByRole("checkbox", { name: "写真だけを書き出す" });
+    const only = screen.getByRole("checkbox", {
+      name: "写真に重なった文字や枠を除く",
+    });
     expect(only).not.toBeChecked();
-    expect(
-      screen.getByText("写真に重なった文字や枠を除きます"),
-    ).toBeInTheDocument();
     expect(screen.getByText("保存先フォルダ")).toBeInTheDocument();
     expect(screen.getByText("未選択")).toBeInTheDocument();
   });
@@ -211,7 +216,7 @@ describe("the fields", () => {
       screen.getByRole("checkbox", { name: "写真は元の画質で書き出す" }),
     ).not.toBeChecked();
     expect(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     ).toBeChecked();
     expect(screen.getByText("figures")).toBeInTheDocument();
   });
@@ -275,7 +280,7 @@ describe("saving", () => {
     );
     await flush();
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     );
     await flush();
 
@@ -401,7 +406,7 @@ describe("a resolution of your own", () => {
     await flush();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "36〜1000 の整数を入れてください",
+      "36〜1000の整数を入力してください",
     );
     expect(callsOf(calls, "save_settings")).toHaveLength(0);
 
@@ -443,7 +448,7 @@ describe("during a conversion", () => {
     expect(screen.getByRole("button", { name: "JPEG" })).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "解像度" })).toBeDisabled();
     expect(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "フォルダを選ぶ" }),
@@ -470,7 +475,7 @@ describe("during a conversion", () => {
 
     expect(screen.getByText(ja.job.running)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "キャンセル" })).toBeEnabled();
-    expect(screen.queryByText("PDF を開いてください")).toBeNull();
+    expect(screen.queryByText("PDFを開いてください")).toBeNull();
     expect(screen.queryByRole("button", { name: "書き出す" })).toBeNull();
   });
 });

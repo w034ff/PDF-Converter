@@ -301,7 +301,7 @@ export async function openPdfInCropTab(
   openCropTab(language === "ja" ? "切り出し" : "Crop");
   fireEvent.click(
     screen.getByRole("button", {
-      name: language === "ja" ? "PDF を開く" : "Open PDF",
+      name: language === "ja" ? "PDFを開く" : "Open PDF",
     }),
   );
   await flush();

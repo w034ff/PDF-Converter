@@ -125,9 +125,9 @@ interface PageMenu {
  * "draw", a drag anywhere draws an area. The frames, candidates and areas are
  * buttons the keyboard can use as well.
  *
- * They are stacked from the biggest up (`stackLayers`), and the handles of
- * the selected area lie over all of them, so it can be resized from under
- * another one.
+ * They are stacked from the biggest up (`stackLayers`). The selected area is
+ * lifted above unselected layers in CSS so it can be dragged even where a
+ * smaller candidate overlaps it, and its handles lie over all of them.
  */
 export function CropOverlays({
   page,

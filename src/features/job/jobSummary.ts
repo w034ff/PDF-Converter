@@ -30,6 +30,8 @@ export type JobSummaryShape =
       partial: number;
       /** The organize tab's save in parts has no rows, so the first output that failed is told here. */
       firstFailure?: PartFailure;
+      /** True when the items are crop export regions rather than converted files. */
+      cropExport?: boolean;
     }
   | { kind: "pages"; saved: number; failed: number; unprocessed: number }
   | { kind: "mergedPdf"; pages: number; failedImages: number }
@@ -192,7 +194,9 @@ export function formatJobSummary(
   const finishedTemplate =
     shape.kind === "detectAll"
       ? t.crop.detectAll.summaryFinished
-      : t.job.summaryFinished;
+      : shape.kind === "items" && shape.cropExport === true
+        ? t.crop.footer.summaryExported
+        : t.job.summaryFinished;
   const template = finished.cancelled
     ? t.job.summaryCancelled
     : finishedTemplate;
@@ -333,6 +337,9 @@ export function summaryShape(
       pages,
       failedImages: job.finished.failed,
     };
+  }
+  if (tab === "crop") {
+    return { kind: "items", partial: partialCount, cropExport: true };
   }
   return { kind: "items", partial: partialCount };
 }

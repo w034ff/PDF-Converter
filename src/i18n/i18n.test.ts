@@ -61,16 +61,16 @@ describe("i18n", () => {
         "画像を読み込めませんでした。ファイルが壊れている可能性があります",
       );
       expect(formatErrorMessage("PdfOpenFailed", null, "ja")).toBe(
-        "PDF を読み込めませんでした。ファイルが壊れている可能性があります",
+        "PDFを読み込めませんでした。ファイルが壊れている可能性があります",
       );
       expect(formatErrorMessage("PasswordProtected", null, "ja")).toBe(
         "パスワードで保護されています",
       );
       expect(formatErrorMessage("TooLarge", "80,000,000", "ja")).toBe(
-        "画像が大きすぎます（上限 80,000,000 ピクセル）",
+        "画像が大きすぎます（上限 80,000,000ピクセル）",
       );
       expect(formatErrorMessage("TooManyPages", "10,000", "ja")).toBe(
-        "ページ数が多すぎます（上限 10,000 ページ）",
+        "ページ数が多すぎます（上限 10,000ページ）",
       );
       expect(formatErrorMessage("RenderTooLarge", null, "ja")).toBe(
         "この解像度では大きすぎて画像にできません。解像度を下げてください",
@@ -88,28 +88,28 @@ describe("i18n", () => {
         "ファイルの書き込みに失敗しました",
       );
       expect(formatErrorMessage("InvalidPageRange", "3-1", "ja")).toBe(
-        "ページの範囲の書き方が正しくありません（3-1）",
+        "ページ範囲の指定が正しくありません（3-1）",
       );
       expect(formatErrorMessage("ConversionRunning", null, "ja")).toBe(
         "変換中は操作できません",
       );
       expect(formatErrorMessage("UnknownHandle", null, "ja")).toBe(
-        "ファイルをもう一度追加してください",
+        "ファイルの参照が無効になりました。もう一度追加してください",
       );
       expect(formatErrorMessage("InvalidParams", null, "ja")).toBe(
         "無効な設定です",
       );
       expect(formatErrorMessage("OutputDirMissing", null, "ja")).toBe(
-        "保存先のフォルダが見つかりません。フォルダを選び直してください",
+        "保存先フォルダが見つかりません。フォルダを選び直してください",
       );
       expect(formatErrorMessage("OutputDirNotWritable", null, "ja")).toBe(
-        "保存先のフォルダに書き込めません",
+        "保存先フォルダに書き込めません",
       );
       expect(formatErrorMessage("CmykNotAllowedInPdfA", null, "ja")).toBe(
-        "PDF/A では CMYK の画像を使えません",
+        "PDF/AではCMYKの画像を使えません",
       );
       expect(formatErrorMessage("LayoutUnavailable", null, "ja")).toBe(
-        "候補を表示できません（レイアウトの解析を使えません）。範囲は手で選べます",
+        "自動検出を利用できないため候補を表示できません。切り出し範囲は手動で指定できます",
       );
       expect(
         formatErrorMessage("OutputTooLarge", "613 MB / 512 MB", "ja"),
@@ -117,7 +117,7 @@ describe("i18n", () => {
         "出力サイズが上限を超えています（613 MB / 512 MB）。分割して保存してください",
       );
       expect(formatErrorMessage("MergeTooLarge", "613 MB / 512 MB", "ja")).toBe(
-        "結合する PDF が大きすぎます（見積もり / この PC の上限：613 MB / 512 MB）。「1 枚ずつ」で保存するか、画像を減らしてください",
+        "結合するPDFが大きすぎます（推定サイズ / このPCの上限：613 MB / 512 MB）。「1枚ずつ別PDF」で保存するか、画像を減らしてください",
       );
     });
 

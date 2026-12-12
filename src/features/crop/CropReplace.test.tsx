@@ -76,7 +76,7 @@ async function openWithAreas(count = 2): Promise<Call[]> {
 }
 
 async function pressOpenAnother() {
-  fireEvent.click(screen.getByRole("button", { name: "別の PDF を開く" }));
+  fireEvent.click(screen.getByRole("button", { name: "別のPDFを開く" }));
   await flush();
 }
 
@@ -93,7 +93,7 @@ async function drop(payload: Partial<CropDropped>) {
 
 function dialog(): HTMLElement {
   return screen.getByRole("dialog", {
-    name: "書き出していない範囲を破棄して開きますか？",
+    name: "別のPDFを開きますか？",
   });
 }
 
@@ -105,7 +105,9 @@ describe("replacing a PDF whose areas were not exported", () => {
     const card = dialog();
     expect(within(card).getByText("next.pdf")).toBeInTheDocument();
     expect(
-      within(card).getByText("書き出していない範囲が 2 個あります"),
+      within(card).getByText(
+        "書き出していない範囲が2件あります。このまま開くと破棄されます",
+      ),
     ).toBeInTheDocument();
     expect(callsOf(calls, "activate_crop_pdf").map((c) => c.args)).toEqual([
       { id: 7 },
@@ -156,9 +158,7 @@ describe("replacing a PDF whose areas were not exported", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("report.pdf")).toBeInTheDocument();
     expect(areaRows()).toHaveLength(2);
-    expect(
-      screen.getByRole("button", { name: "別の PDF を開く" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: "別のPDFを開く" })).toHaveFocus();
   });
 
   it("cancels on Esc", async () => {
@@ -191,7 +191,9 @@ describe("replacing a PDF whose areas were not exported", () => {
 
     await pressOpenAnother();
     expect(
-      within(dialog()).getByText("書き出していない範囲が 1 個あります"),
+      within(dialog()).getByText(
+        "書き出していない範囲が1件あります。このまま開くと破棄されます",
+      ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     await flush();
@@ -226,7 +228,9 @@ describe("replacing a PDF whose areas were not exported", () => {
     }
     await pressOpenAnother();
     expect(
-      within(dialog()).getByText("書き出していない範囲が 2 個あります"),
+      within(dialog()).getByText(
+        "書き出していない範囲が2件あります。このまま開くと破棄されます",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -313,7 +317,7 @@ describe("a pending PDF that is broken", () => {
     expect(callsOf(calls, "activate_crop_pdf")).toHaveLength(1);
     expect(
       screen.getByText(
-        "PDF を読み込めませんでした。ファイルが壊れている可能性があります",
+        "PDFを読み込めませんでした。ファイルが壊れている可能性があります",
       ),
     ).toBeInTheDocument();
     expect(areaRows()).toHaveLength(2);
@@ -363,7 +367,7 @@ describe("a PDF dropped while the question is open", () => {
     ]);
     expect(
       screen.getByText(
-        "PDF を読み込めませんでした。ファイルが壊れている可能性があります",
+        "PDFを読み込めませんでした。ファイルが壊れている可能性があります",
       ),
     ).toBeInTheDocument();
     expect(areaRows()).toHaveLength(2);

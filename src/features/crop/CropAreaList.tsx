@@ -22,6 +22,7 @@ import {
   areasByPage,
   exportSize,
   exportSizeText,
+  pageExportNumbers,
   previewPlacement,
 } from "./cropAreas";
 import { useAreaPreview } from "./useAreaPreview";
@@ -120,9 +121,11 @@ function AreaPreview({ pdf, area }: AreaPreviewProps) {
 interface CropAreaRowProps {
   pdf: CropPdf;
   area: CropArea;
+  /** 1-based export sequence number on the page, or null when unchecked. */
+  exportNumber: number | null;
 }
 
-function CropAreaRow({ pdf, area }: CropAreaRowProps) {
+function CropAreaRow({ pdf, area, exportNumber }: CropAreaRowProps) {
   const state = useAppState();
   const dispatch = useAppDispatch();
   const detailsId = useId();
@@ -180,6 +183,11 @@ function CropAreaRow({ pdf, area }: CropAreaRowProps) {
         <AreaPreview pdf={pdf} area={area} />
         <span id={detailsId} className="crop-area-text">
           <span className="crop-area-head">
+            {exportNumber !== null && (
+              <span className="mono crop-badge crop-area-number">
+                #{exportNumber}
+              </span>
+            )}
             <span className="crop-area-kind">{kind}</span>
             {area.onTop === true && (
               <span
@@ -236,6 +244,7 @@ function CropPageGroup({ pdf, page, areas }: CropPageGroupProps) {
   const t = getTranslations(language.language);
   const headId = useId();
   const count = areas.length;
+  const numbers = pageExportNumbers(areas);
   return (
     <li className="crop-page-group">
       <div id={headId} className="crop-page-head">
@@ -248,7 +257,12 @@ function CropPageGroup({ pdf, page, areas }: CropPageGroupProps) {
       </div>
       <ul className="crop-page-rows" aria-labelledby={headId}>
         {areas.map((area) => (
-          <CropAreaRow key={area.key} pdf={pdf} area={area} />
+          <CropAreaRow
+            key={area.key}
+            pdf={pdf}
+            area={area}
+            exportNumber={numbers.get(area.key) ?? null}
+          />
         ))}
       </ul>
     </li>
@@ -257,7 +271,7 @@ function CropPageGroup({ pdf, page, areas }: CropPageGroupProps) {
 
 /**
  * The areas under a heading for each page (mockup `CropA`): by page and,
- * within a page, in the order they were added (design §10.1).
+ * within a page, in export position order (design §6.4).
  */
 export function CropAreaList({ pdf }: { pdf: CropPdf }) {
   const { crop, job } = useAppState();

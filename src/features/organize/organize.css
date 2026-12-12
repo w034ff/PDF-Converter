@@ -258,6 +258,30 @@
   font-weight: 500;
 }
 
+.organize-band-skipped {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.icon-btn.organize-band-skipped-dismiss {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.icon-btn.organize-band-skipped-dismiss:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
 .organize-band-button {
   min-height: 32px;
   gap: 6px;

@@ -49,7 +49,7 @@ function pickPage(page: number) {
 async function startDetectAll() {
   fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
   fireEvent.click(
-    screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+    screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
   );
   await flush();
 }
@@ -82,8 +82,8 @@ describe("starting the search of all pages", () => {
       { id: 7 },
     ]);
     expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
-      expect.stringMatching(/^p\.1グラフ/),
-      expect.stringMatching(/^p\.1表/),
+      expect.stringMatching(/^p\.1#1グラフ/),
+      expect.stringMatching(/^p\.1#2表/),
     ]);
     expect(
       screen
@@ -183,7 +183,7 @@ describe("the answers of the pages", () => {
 
     expect(
       screen.getByText(
-        "候補を表示できません（レイアウトの解析を使えません）。範囲は手で選べます",
+        "自動検出を利用できないため候補を表示できません。切り出し範囲は手動で指定できます",
       ),
     ).toBeInTheDocument();
     await emitJobFinished({
@@ -195,7 +195,7 @@ describe("the answers of the pages", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
     expect(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     ).toBeDisabled();
   });
 
@@ -252,7 +252,7 @@ describe("a page whose analysis was still on its way", () => {
     await flush();
     expect(areaRows()).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "全ページの候補を探しました：範囲を 1 個追加",
+      "全ページの候補を探しました：範囲を1件追加",
     );
   });
 
@@ -290,8 +290,8 @@ describe("the result of the search", () => {
       screen.getByRole("menuitem", {
         name:
           language === "ja"
-            ? "全ページの候補をすべて追加"
-            : "Add all suggestions on all pages",
+            ? "全ページの候補を追加"
+            : "Add suggestions on all pages",
       }),
     );
     await flush();
@@ -317,7 +317,7 @@ describe("the result of the search", () => {
       ],
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "全ページの候補を探しました：範囲を 3 個追加 · 失敗 1 ページ",
+      "全ページの候補を探しました：範囲を3件追加 · 失敗 1ページ",
     );
     expect(screen.getByRole("status")).toHaveClass("error-text");
   });
@@ -351,7 +351,7 @@ describe("the result of the search", () => {
       [[2, [chart], null]],
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "キャンセルしました：範囲を 1 個追加 · 未処理 3 ページ",
+      "キャンセルしました：範囲を1件追加 · 未処理 3ページ",
     );
   });
 
@@ -385,7 +385,7 @@ describe("the result of the search", () => {
     fireEvent.click(screen.getByTestId("crop-area"));
     expect(screen.getByRole("status")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "p.2 のグラフを削除" }));
+    fireEvent.click(screen.getByRole("button", { name: "p.2のグラフを削除" }));
     expect(screen.queryByRole("status")).toBeNull();
   });
 

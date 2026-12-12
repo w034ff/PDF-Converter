@@ -1,3 +1,4 @@
+import { CloseIcon } from "./CloseIcon";
 import { InfoIcon } from "./InfoIcon";
 import { LockIcon } from "./LockIcon";
 import "./NoticeDisplay.css";
@@ -12,18 +13,21 @@ export interface NoticeDisplayProps {
    * to the lock.
    */
   icon?: "lock" | "info";
+  /** When set, shows a dismiss button matching ErrorDisplay's close control. */
+  onDismiss?: () => void;
+  dismissLabel?: string;
 }
 
 /**
  * Band for a state that is not an error: a PDF that opens once its password
- * is entered, or a limit the user can work around (design §10.1, §10.3). It
- * is a status, not an alert, and has no dismiss button since the state stays
- * until acted on.
+ * is entered, or a notice informing the user (design §10.1, §10.3).
  */
 export function NoticeDisplay({
   message,
   action,
   icon = "lock",
+  onDismiss,
+  dismissLabel,
 }: NoticeDisplayProps) {
   return (
     <div
@@ -33,7 +37,7 @@ export function NoticeDisplay({
       {icon === "lock" ? (
         <LockIcon size={18} className="notice-display-icon" />
       ) : (
-        <InfoIcon size={18} className="notice-display-icon" />
+        <InfoIcon size={16} className="notice-display-icon" />
       )}
       <div className="notice-display-body">
         <span className="notice-display-message">{message}</span>
@@ -41,6 +45,16 @@ export function NoticeDisplay({
           <div className="notice-display-action">{action}</div>
         )}
       </div>
+      {onDismiss !== undefined && (
+        <button
+          type="button"
+          className="icon-btn notice-display-dismiss"
+          onClick={onDismiss}
+          aria-label={dismissLabel}
+        >
+          <CloseIcon size={14} />
+        </button>
+      )}
     </div>
   );
 }

@@ -60,7 +60,7 @@ describe("removing all the PDFs", () => {
     await flush();
 
     const dialog = screen.getByRole("dialog", {
-      name: "すべての PDF を外しますか？",
+      name: "すべてのPDFを外しますか？",
     });
     expect(within(dialog).getByText(/元に戻せません/)).toBeInTheDocument();
     expect(
@@ -146,7 +146,7 @@ describe("removing all the PDFs", () => {
     await openOrganizeTab({ pdfs: PDFS });
     editPages();
 
-    fireEvent.click(screen.getByRole("button", { name: "b.pdf を外す" }));
+    fireEvent.click(screen.getByRole("button", { name: "b.pdfを外す" }));
     await flush();
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

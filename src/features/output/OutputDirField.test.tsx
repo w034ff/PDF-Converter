@@ -58,13 +58,13 @@ describe("OutputDirField", () => {
     expect(screen.getByText("screen hint")).toBeInTheDocument();
   });
 
-  it("shows the folder's name", () => {
+  it("shows the folder's name with a tooltip", () => {
     mockPick(() => null);
-    renderField({ dirLabel: "invoices-images" });
+    renderField({ dirLabel: "pdfconv-qa/invoices-images" });
 
-    expect(screen.getByTestId("output-dir-name")).toHaveTextContent(
-      "invoices-images",
-    );
+    const label = screen.getByTestId("output-dir-name");
+    expect(label).toHaveTextContent("pdfconv-qa/invoices-images");
+    expect(label).toHaveAttribute("title", "pdfconv-qa/invoices-images");
   });
 
   it("asks Rust for a folder of its kind and reports the pick", async () => {

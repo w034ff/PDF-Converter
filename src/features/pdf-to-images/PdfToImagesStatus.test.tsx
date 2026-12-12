@@ -83,16 +83,14 @@ describe("PdfToImagesStatus", () => {
   describe("getPdfToImagesStatusText (pure function)", () => {
     it("returns 'add PDFs' when list is empty", () => {
       const state = createBaseState({ items: [] });
-      expect(getPdfToImagesStatusText(state, ja)).toBe(
-        "PDF を追加してください",
-      );
+      expect(getPdfToImagesStatusText(state, ja)).toBe("PDFを追加してください");
       expect(getPdfToImagesStatusText(state, en)).toBe("Add PDFs");
     });
 
     it("asks to remove unreadable PDFs when all PDFs have errors", () => {
       const state = createBaseState({ items: [corruptPdf] });
       expect(getPdfToImagesStatusText(state, ja)).toBe(
-        "変換できる PDF がありません。読み込めない PDF を外してください",
+        "変換できるPDFがありません。読み込めないPDFを外してください",
       );
       expect(getPdfToImagesStatusText(state, en)).toBe(
         "No PDFs can be converted. Remove the ones that couldn't be loaded.",
@@ -112,7 +110,7 @@ describe("PdfToImagesStatus", () => {
     it("asks to remove unreadable PDFs when a locked one sits beside a broken one", () => {
       const state = createBaseState({ items: [lockedPdf, corruptPdf] });
       expect(getPdfToImagesStatusText(state, ja)).toBe(
-        "変換できる PDF がありません。読み込めない PDF を外してください",
+        "変換できるPDFがありません。読み込めないPDFを外してください",
       );
     });
 
@@ -120,7 +118,7 @@ describe("PdfToImagesStatus", () => {
       it("formats single PDF correctly with sum of pageCount", () => {
         const state = createBaseState({ items: [validPdf1] });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "5 ページを PNG で保存します",
+          "5ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 5 pages as PNG",
@@ -130,7 +128,7 @@ describe("PdfToImagesStatus", () => {
       it("formats single PDF with 1 page using English singular", () => {
         const state = createBaseState({ items: [validPdfSinglePage] });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "1 ページを PNG で保存します",
+          "1ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 1 page as PNG",
@@ -140,7 +138,7 @@ describe("PdfToImagesStatus", () => {
       it("formats multiple PDFs with 'From {count} PDFs' prefix", () => {
         const state = createBaseState({ items: [validPdf1, validPdf2] });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "PDF 2 件から 24 ページを PNG で保存します",
+          "PDF 2件から24ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "From 2 PDFs, will save 24 pages as PNG",
@@ -160,7 +158,7 @@ describe("PdfToImagesStatus", () => {
           items: [validPdfSinglePage, zeroPagePdf],
         });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "PDF 2 件から 1 ページを PNG で保存します",
+          "PDF 2件から1ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "From 2 PDFs, will save 1 page as PNG",
@@ -171,7 +169,7 @@ describe("PdfToImagesStatus", () => {
         const state = createBaseState({ items: [validPdf1, corruptPdf] });
         // Only validPdf1 should be counted (1 PDF, 5 pages)
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "5 ページを PNG で保存します",
+          "5ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 5 pages as PNG",
@@ -181,7 +179,7 @@ describe("PdfToImagesStatus", () => {
       it("changes format label when format is jpeg", () => {
         const state = createBaseState({ items: [validPdf1], format: "jpeg" });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "5 ページを JPEG で保存します",
+          "5ページをJPEGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 5 pages as JPEG",
@@ -191,7 +189,7 @@ describe("PdfToImagesStatus", () => {
       it("changes format label when format is webp", () => {
         const state = createBaseState({ items: [validPdf1], format: "webp" });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "5 ページを WebP で保存します",
+          "5ページをWebPで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 5 pages as WebP",
@@ -218,7 +216,7 @@ describe("PdfToImagesStatus", () => {
         customDpiText: "600",
       });
       expect(getPdfToImagesStatusText(stateValid, ja)).toBe(
-        "5 ページを PNG で保存します",
+        "5ページをPNGで保存します",
       );
     });
 
@@ -269,7 +267,7 @@ describe("PdfToImagesStatus", () => {
           rangeResult,
         });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "範囲に当てはまるページがありません",
+          "指定した範囲に該当するページがありません",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "No pages match the range",
@@ -289,7 +287,7 @@ describe("PdfToImagesStatus", () => {
           rangeResult,
         });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "42 ページを PNG で保存します",
+          "42ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 42 pages as PNG",
@@ -308,7 +306,7 @@ describe("PdfToImagesStatus", () => {
           rangeResult,
         });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "1 ページを PNG で保存します",
+          "1ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 1 page as PNG",
@@ -328,7 +326,7 @@ describe("PdfToImagesStatus", () => {
           rangeResult,
         });
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "PDF 2 件から 10 ページを PNG で保存します",
+          "PDF 2件から10ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "From 2 PDFs, will save 10 pages as PNG",
@@ -349,7 +347,7 @@ describe("PdfToImagesStatus", () => {
         });
         // Still shows previous count of 7 while checking
         expect(getPdfToImagesStatusText(state, ja)).toBe(
-          "7 ページを PNG で保存します",
+          "7ページをPNGで保存します",
         );
         expect(getPdfToImagesStatusText(state, en)).toBe(
           "Will save 7 pages as PNG",
@@ -381,7 +379,7 @@ describe("PdfToImagesStatus", () => {
         </AppStateProvider>,
       );
 
-      const span = screen.getByText("5 ページを PNG で保存します");
+      const span = screen.getByText("5ページをPNGで保存します");
       expect(span).toBeInTheDocument();
       expect(span).toHaveClass("hint");
     });
@@ -434,9 +432,7 @@ describe("PdfToImagesStatus", () => {
         </AppStateProvider>,
       );
 
-      expect(
-        screen.getByText("5 ページを WebP で保存します"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("5ページをWebPで保存します")).toBeInTheDocument();
     });
 
     it("renders the unreadable-only line as a warning", () => {
@@ -452,7 +448,7 @@ describe("PdfToImagesStatus", () => {
 
       expect(
         screen.getByText(
-          "変換できる PDF がありません。読み込めない PDF を外してください",
+          "変換できるPDFがありません。読み込めないPDFを外してください",
         ),
       ).toHaveClass("error-text");
     });
@@ -484,7 +480,7 @@ describe("PdfToImagesStatus", () => {
         </AppStateProvider>,
       );
 
-      expect(screen.getByText("PDF を追加してください")).toHaveClass("hint");
+      expect(screen.getByText("PDFを追加してください")).toHaveClass("hint");
     });
   });
 });

@@ -607,13 +607,19 @@ fn output_dir_slot(state: &AppState, kind: OutputKind) -> &Arc<Mutex<Option<Path
     }
 }
 
-/// The name of the last component of `dir`, or the whole path for one that has
-/// none (a drive or the root).
+/// The last two folder names of `dir` (`parent/name`), or the single folder
+/// name when it sits directly under a root or drive, or the whole path for one
+/// that has none (a drive or the root). Keeps full paths out of the WebView
+/// while still distinguishing common names such as `out`.
 pub fn dir_label(dir: &Path) -> String {
-    dir.file_name().map_or_else(
-        || dir.to_string_lossy().into_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
+    let Some(name) = dir.file_name() else {
+        return dir.to_string_lossy().into_owned();
+    };
+    let name_str = name.to_string_lossy();
+    match dir.parent().and_then(Path::file_name) {
+        Some(parent) => format!("{}/{name_str}", parent.to_string_lossy()),
+        None => name_str.into_owned(),
+    }
 }
 
 fn label_of(slot: &Mutex<Option<PathBuf>>) -> Option<OutputDirLabel> {
@@ -696,4 +702,24 @@ pub fn clear_output_dir(state: &AppState, kind: OutputKind) -> Result<(), IpcErr
         .lock()
         .expect("output_dir lock") = None;
     persisted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dir_label;
+    use std::path::Path;
+
+    #[test]
+    fn dir_label_shows_parent_and_folder_name() {
+        assert_eq!(
+            dir_label(Path::new("/tmp/pdfconv-qa/out")),
+            "pdfconv-qa/out"
+        );
+    }
+
+    #[test]
+    fn dir_label_falls_back_to_single_name_at_root() {
+        assert_eq!(dir_label(Path::new("/out")), "out");
+        assert_eq!(dir_label(Path::new("/")), "/");
+    }
 }

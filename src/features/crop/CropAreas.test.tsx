@@ -80,17 +80,17 @@ describe("pressing a frame", () => {
     const [row] = areaRows();
     expect(rowPage(row)).toBe("p.1");
     expect(rowText(row)).toContain("写真");
-    expect(rowText(row)).toContain("元の画素 100 × 80");
+    expect(rowText(row)).toContain("元の画質 100 × 80");
     expect(row).toHaveAttribute("data-key", "1");
     expect(selectedAreas()).toHaveLength(1);
     expect(
-      within(row).getByRole("button", { name: "p.1 の写真を表示" }),
+      within(row).getByRole("button", { name: "p.1の写真を表示" }),
     ).toHaveAttribute("aria-current", "true");
     expect(callsOf(calls, "check_on_top").map((c) => c.args)).toEqual([
       { id: 7, page: 1, imageIndex: 2 },
     ]);
     expect(
-      screen.getByText("1 個の範囲を PNG で書き出します"),
+      screen.getByText("1件の範囲をPNGで書き出します"),
     ).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("pressing a frame", () => {
     expect(rowText(areaRows()[0])).toContain("重なりあり");
     expect(within(areaRows()[0]).getByText("重なりあり")).toHaveAttribute(
       "title",
-      "写真の上に文字・図形・ほかの画像などが重なっています。「写真だけを書き出す」で除けます",
+      "写真の上に文字・図形・ほかの画像などが重なっています。「写真に重なった文字や枠を除く」で除けます",
     );
   });
 
@@ -116,7 +116,9 @@ describe("pressing a frame", () => {
     fireEvent.click(screen.getByTestId("crop-photo-frame"));
     await flush();
     openSettings();
-    const only = screen.getByRole("checkbox", { name: "写真だけを書き出す" });
+    const only = screen.getByRole("checkbox", {
+      name: "写真に重なった文字や枠を除く",
+    });
 
     fireEvent.click(only);
     expect(rowText(areaRows()[0])).not.toContain("重なりあり");
@@ -297,7 +299,7 @@ describe("pressing a candidate", () => {
     expect(area()).not.toHaveClass("is-unchecked");
 
     const check = screen.getByRole("checkbox", {
-      name: "p.1 のグラフを書き出す",
+      name: "p.1のグラフを書き出す",
     });
     fireEvent.click(check);
     expect(area()).toHaveClass("is-unchecked");
@@ -322,10 +324,10 @@ describe("selecting", () => {
     fireEvent.click(screen.getAllByTestId("crop-area")[0]);
     expect(selectedAreas().map((a) => a.dataset.kind)).toEqual(["chart"]);
     expect(
-      screen.getByRole("button", { name: "p.1 のグラフを表示" }),
+      screen.getByRole("button", { name: "p.1のグラフを表示" }),
     ).toHaveAttribute("aria-current", "true");
     expect(
-      screen.getByRole("button", { name: "p.1 の表を表示" }),
+      screen.getByRole("button", { name: "p.1の表を表示" }),
     ).not.toHaveAttribute("aria-current");
 
     const overlay = screen
@@ -365,7 +367,7 @@ describe("the menu of areas to add", () => {
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual([
       "このページの候補をすべて追加",
-      "全ページの候補をすべて追加",
+      "全ページの候補を追加",
       "範囲を描く",
     ]);
     const menu = screen.getByRole("menu");
@@ -397,7 +399,7 @@ describe("the menu of areas to add", () => {
     ).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
     expect(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     ).toHaveFocus();
   });
 
@@ -429,10 +431,10 @@ describe("the menu of areas to add", () => {
       await addMenuItem("このページの候補をすべて追加");
 
       expect(areaRows().map((row) => rowText(row))).toEqual([
-        expect.stringContaining("表"),
-        expect.stringContaining("グラフ"),
+        expect.stringContaining("#1グラフ"),
+        expect.stringContaining("#2表"),
       ]);
-      expect(areaRows().map((row) => row.dataset.key)).toEqual(["1", "2"]);
+      expect(areaRows().map((row) => row.dataset.key)).toEqual(["2", "1"]);
       expect(selectedAreas()).toHaveLength(0);
     });
 
@@ -454,7 +456,7 @@ describe("the menu of areas to add", () => {
   describe("all pages' candidates", () => {
     it("starts the analysis of every page", async () => {
       const calls = await openPdfInCropTab();
-      await addMenuItem("全ページの候補をすべて追加");
+      await addMenuItem("全ページの候補を追加");
       expect(callsOf(calls, "start_detect_all").map((c) => c.args)).toEqual([
         { id: 7 },
       ]);
@@ -468,7 +470,7 @@ describe("the menu of areas to add", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
       expect(
-        screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+        screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
       ).toBeDisabled();
     });
   });
@@ -486,7 +488,7 @@ describe("the list of areas", () => {
     return calls;
   }
 
-  it("goes by page, and by key within a page", async () => {
+  it("goes by page, and in position order within a page with export numbers", async () => {
     await openPdfInCropTab({
       detect_layout: () => [
         candidate("table", [50, 300, 250, 400]),
@@ -501,11 +503,21 @@ describe("the list of areas", () => {
     await addMenuItem("このページの候補をすべて追加");
 
     expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
-      expect.stringMatching(/^p\.1表/),
-      expect.stringMatching(/^p\.1グラフ/),
-      expect.stringMatching(/^p\.3手で選んだ範囲/),
+      expect.stringMatching(/^p\.1#1グラフ/),
+      expect.stringMatching(/^p\.1#2表/),
+      expect.stringMatching(/^p\.3#1手動範囲/),
     ]);
-    expect(areaRows().map((row) => row.dataset.key)).toEqual(["2", "3", "1"]);
+    expect(areaRows().map((row) => row.dataset.key)).toEqual(["3", "2", "1"]);
+
+    // Unchecking the first area drops its number and shifts the following one to #1.
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "p.1のグラフを書き出す" }),
+    );
+    expect(areaRows().map((row) => `${rowPage(row)}${rowText(row)}`)).toEqual([
+      expect.stringMatching(/^p\.1グラフ/),
+      expect.stringMatching(/^p\.1#1表/),
+      expect.stringMatching(/^p\.3#1手動範囲/),
+    ]);
   });
 
   it("brings the row of an area selected on the page into view", async () => {
@@ -517,7 +529,7 @@ describe("the list of areas", () => {
     });
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     const rowOf = (kind: string) =>
-      areaRows().find((row) => rowText(row).startsWith(kind));
+      areaRows().find((row) => rowText(row).includes(kind));
     const [chart, table] = screen.getAllByTestId("crop-candidate");
 
     fireEvent.click(chart);
@@ -546,12 +558,12 @@ describe("the list of areas", () => {
     await flush();
     await addMenuItem("このページの候補をすべて追加");
 
-    expect(pageHeads()).toEqual(["p.1 · 2 個", "p.3 · 1 個"]);
-    const page1 = screen.getByRole("list", { name: "p.1 · 2 個" });
+    expect(pageHeads()).toEqual(["p.1 · 2件", "p.3 · 1件"]);
+    const page1 = screen.getByRole("list", { name: "p.1 · 2件" });
     expect(within(page1).getAllByTestId("crop-area-row")).toHaveLength(2);
-    const page3 = screen.getByRole("list", { name: "p.3 · 1 個" });
+    const page3 = screen.getByRole("list", { name: "p.3 · 1件" });
     expect(rowText(within(page3).getByTestId("crop-area-row"))).toContain(
-      "手で選んだ範囲",
+      "手動範囲",
     );
     expect(areaRows().every((row) => !rowText(row).includes("p."))).toBe(true);
   });
@@ -561,7 +573,7 @@ describe("the list of areas", () => {
     expect(screen.getByText("範囲はまだありません")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "ページの候補や写真を押すと、範囲になります。候補にないものは「範囲を描く」で描けます",
+        "ページの候補や写真をクリックすると切り出し範囲に追加されます。候補にない部分は「範囲を描く」から指定できます",
       ),
     ).toBeInTheDocument();
   });
@@ -578,20 +590,20 @@ describe("the list of areas", () => {
     const side = screen.getByRole("region", { name: "範囲と書き出しの設定" });
     expect(within(side).queryByText(/書き出す \d+ 個/)).toBeNull();
     expect(
-      screen.getByText("2 個の範囲を PNG で書き出します"),
+      screen.getByText("2件の範囲をPNGで書き出します"),
     ).toBeInTheDocument();
   });
 
   it("changes what the bottom bar says when a box is unchecked", async () => {
     await twoPages();
     expect(
-      screen.getByText("2 個の範囲を PNG で書き出します"),
+      screen.getByText("2件の範囲をPNGで書き出します"),
     ).toBeInTheDocument();
 
     const boxes = screen.getAllByRole("checkbox", { name: /を書き出す$/ });
     fireEvent.click(boxes[0]);
     expect(
-      screen.getByText("1 個の範囲を PNG で書き出します"),
+      screen.getByText("1件の範囲をPNGで書き出します"),
     ).toBeInTheDocument();
     fireEvent.click(boxes[1]);
     expect(screen.getByText("範囲が選ばれていません")).toBeInTheDocument();
@@ -604,7 +616,7 @@ describe("the list of areas", () => {
     openSettings();
     fireEvent.click(screen.getByRole("button", { name: "JPEG" }));
     expect(
-      screen.getByText("1 個の範囲を JPEG で書き出します"),
+      screen.getByText("1件の範囲をJPEGで書き出します"),
     ).toBeInTheDocument();
   });
 
@@ -615,14 +627,14 @@ describe("the list of areas", () => {
     expectPageShown(2, 4);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "p.3 の手で選んだ範囲を表示" }),
+      screen.getByRole("button", { name: "p.3の手動範囲を表示" }),
     );
     await flush();
 
     expectPageShown(3, 4);
     expect(selectedAreas().map((a) => a.dataset.key)).toEqual(["1"]);
     expect(
-      screen.getByRole("button", { name: "p.3 の手で選んだ範囲を表示" }),
+      screen.getByRole("button", { name: "p.3の手動範囲を表示" }),
     ).toHaveAttribute("aria-current", "true");
   });
 
@@ -631,7 +643,7 @@ describe("the list of areas", () => {
     expect(selectedAreas().map((a) => a.dataset.key)).toEqual(["2"]);
     // Page 1 is shown: its area is the selected one.
     fireEvent.click(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を削除" }),
     );
     expect(areaRows()).toHaveLength(1);
     expect(selectedAreas()).toHaveLength(0);
@@ -641,7 +653,7 @@ describe("the list of areas", () => {
   it("keeps the selection when another area is removed", async () => {
     await twoPages();
     fireEvent.click(
-      screen.getByRole("button", { name: "p.3 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.3の手動範囲を削除" }),
     );
     expect(selectedAreas().map((a) => a.dataset.key)).toEqual(["2"]);
   });
@@ -662,7 +674,7 @@ describe("the list of areas", () => {
     expect(src).toMatch(/^blob:/);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を削除" }),
     );
     await flush();
     expect(urls.revoke).toHaveBeenCalledWith(src);
@@ -699,14 +711,14 @@ describe("the list of areas", () => {
     await flush();
     const [row] = areaRows();
     expect(rowText(row)).toContain("写真");
-    expect(rowText(row)).not.toMatch(/dpi|元の画素/);
+    expect(rowText(row)).not.toMatch(/dpi|元の画質/);
   });
 
   it("sizes a photo by the resolution when original pixels are off", async () => {
     await openPdfInCropTab({ list_page_images: () => photos });
     fireEvent.click(screen.getByTestId("crop-photo-frame"));
     await flush();
-    expect(rowText(areaRows()[0])).toContain("元の画素 100 × 80");
+    expect(rowText(areaRows()[0])).toContain("元の画質 100 × 80");
 
     openSettings();
     fireEvent.click(
@@ -739,7 +751,7 @@ describe("the page thumbnails", () => {
       screen.getAllByRole("checkbox", { name: /を書き出す$/ })[0],
     );
 
-    const first = screen.getByRole("button", { name: "ページ 1、範囲 2 個" });
+    const first = screen.getByRole("button", { name: "ページ 1、範囲 2件" });
     expect(first).toHaveTextContent("2");
     expect(within(first).getByText("2")).toBeInTheDocument();
     expect(
@@ -752,10 +764,10 @@ describe("the page thumbnails", () => {
     await openPdfInCropTab();
     await addWholePage();
     expect(
-      screen.getByRole("button", { name: "ページ 1、範囲 1 個" }),
+      screen.getByRole("button", { name: "ページ 1、範囲 1件" }),
     ).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を削除" }),
     );
     expect(
       screen.getByRole("button", { name: "ページ 1" }),
@@ -771,7 +783,7 @@ describe("in English", () => {
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual([
       "Add all suggestions on this page",
-      "Add all suggestions on all pages",
+      "Add suggestions on all pages",
       "Draw an area",
     ]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });

@@ -339,7 +339,12 @@
   cursor: move;
 }
 
+/* The selected area rises above overlapping candidates, frames and unselected
+   areas (and their hover tags at z-index 1) so dragging anywhere inside it
+   moves it; deselecting restores the size order so overlapped candidates can
+   be pressed again. Resize handles sit above it at z-index 3. */
 .crop-area.is-selected {
+  z-index: 2;
   background: var(--color-page-area-tint);
 }
 
@@ -358,8 +363,10 @@
   box-shadow: 0 0 0 3px var(--color-page-bg);
 }
 
-/* The shape of an area being drawn: it takes no press itself. */
+/* The shape of an area being drawn: it takes no press itself, and stays above
+   any selected area while drawing. */
 .crop-area-draft {
+  z-index: 3;
   pointer-events: none;
   background: var(--color-page-area-tint);
 }
@@ -415,8 +422,8 @@
 }
 
 /* A word sits outside its frame and can lie under a neighbour's. The one
-   under the pointer or the focus comes up, so each can be read, but not
-   over the selected area's: that is the area being worked on. */
+   under the pointer or the focus comes up, so each can be read, but stays
+   under the selected area (z-index 2): that is the area being worked on. */
 .crop-photo-frame:hover > .crop-tag,
 .crop-photo-frame:focus-visible > .crop-tag,
 .crop-candidate:hover > .crop-tag,
@@ -424,10 +431,6 @@
 .crop-area:hover > .crop-area-tag,
 .crop-area:focus-visible > .crop-area-tag {
   z-index: 1;
-}
-
-.crop-area.is-selected > .crop-area-tag {
-  z-index: 2;
 }
 
 /* The add menu and the list of keys keep to the right. */
@@ -535,6 +538,12 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.crop-ranges-actions {
+  flex: none;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .crop-ranges {
@@ -762,6 +771,11 @@
 
 .crop-area-kind {
   font-weight: 500;
+}
+
+.crop-area-number {
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
 }
 
 .crop-area-overlaid {

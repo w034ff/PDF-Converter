@@ -12,8 +12,10 @@ import {
   CROP_PREVIEW_WIDTH,
   areasByPage,
   areasInListOrder,
+  areasInPositionOrder,
   exportSize,
   exportSizeText,
+  pageExportNumbers,
   previewMaxSide,
   previewPlacement,
 } from "./cropAreas";
@@ -250,9 +252,9 @@ describe("exportSizeText", () => {
       height: 964,
       scaledDown: false,
     } as const;
-    expect(exportSizeText(ja, native)).toBe("元の画素 1241 × 964");
+    expect(exportSizeText(ja, native)).toBe("元の画質 1241 × 964");
     expect(exportSizeText(ja, { ...native, scaledDown: true })).toBe(
-      "元の画素を縮小 1241 × 964",
+      "元の画質を縮小 1241 × 964",
     );
     expect(exportSizeText(en, native)).toBe("Original pixels 1241 × 964");
   });
@@ -299,5 +301,38 @@ describe("areasInListOrder", () => {
     const areas = [area({ key: 1, page: 3 }), area({ key: 2, page: 1 })];
     areasInListOrder(areas);
     expect(areas.map((a) => a.key)).toEqual([1, 2]);
+  });
+});
+
+describe("areasInPositionOrder", () => {
+  it("orders rows top to bottom and left to right within each row, matching Rust position_order", () => {
+    const areas = [
+      area({ key: 1, rectPt: [40, 300, 240, 400] }), // bottom row
+      area({ key: 2, rectPt: [260, 50, 460, 150] }), // top row, right (slightly higher y0)
+      area({ key: 3, rectPt: [40, 60, 240, 160] }), // top row, left (overlaps >= 50%)
+    ];
+    expect(areasInPositionOrder(areas).map((a) => a.key)).toEqual([3, 2, 1]);
+  });
+
+  it("starts a new row when vertical overlap is less than half the shorter height", () => {
+    const areas = [
+      area({ key: 1, rectPt: [260, 100, 460, 200] }), // top row
+      area({ key: 2, rectPt: [40, 160, 240, 260] }), // overlap 40 < 50 -> next row
+    ];
+    expect(areasInPositionOrder(areas).map((a) => a.key)).toEqual([1, 2]);
+  });
+});
+
+describe("pageExportNumbers", () => {
+  it("numbers only checked areas starting at 1", () => {
+    const ordered = [
+      area({ key: 10, checked: true }),
+      area({ key: 20, checked: false }),
+      area({ key: 30, checked: true }),
+    ];
+    const numbers = pageExportNumbers(ordered);
+    expect(numbers.get(10)).toBe(1);
+    expect(numbers.get(20)).toBeUndefined();
+    expect(numbers.get(30)).toBe(2);
   });
 });

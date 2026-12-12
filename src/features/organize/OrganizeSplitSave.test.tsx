@@ -92,11 +92,11 @@ describe("starting the save in parts", () => {
     click(cellOf(1, 2));
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     click(cellOf(2, 1));
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     fireEvent.click(breakButton(3, 4));
     fireEvent.click(
       screen.getByRole("button", {
-        name: "report の p.4 と contract の p.1 の間の区切り",
+        name: "reportのp.4とcontractのp.1の間の区切り",
       }),
     );
 
@@ -192,7 +192,7 @@ describe("starting the save in parts", () => {
     expect(callsOf(calls, "start_organize_split")).toHaveLength(0);
     const dialog = screen.getByRole("dialog", { name: "パスワードを付ける" });
     expect(dialog).toHaveTextContent(
-      "保存する 2 個の PDF すべてに、同じパスワードを付けます",
+      "保存する2件のPDFすべてに、同じパスワードを付けます",
     );
     fireEvent.change(within(dialog).getByLabelText("パスワード"), {
       target: { value: "s3cret" },
@@ -274,14 +274,12 @@ describe("what the bottom bar says before saving in parts", () => {
     // 4 pages of 4,000,000 bytes and 2 pages of 2,000,000.
     await openSplit();
     expect(
-      screen.getByText("6 ページを 1 つの PDF に保存します（約 6 MB）"),
+      screen.getByText("6ページを1つのPDFに保存します（約6 MB）"),
     ).toBeInTheDocument();
 
     fireEvent.click(breakButton(2, 3));
     expect(
-      screen.getByText(
-        "6 ページを 2 個の PDF に分割して保存します（合計 約 6 MB）",
-      ),
+      screen.getByText("6ページを2件のPDFに分割して保存します（合計 約6 MB）"),
     ).toBeInTheDocument();
   });
 
@@ -291,14 +289,12 @@ describe("what the bottom bar says before saving in parts", () => {
     const odd = organizePdf(1, "odd.pdf", 3, { fileBytes: 1_048_576 });
     await openSplit([odd]);
     expect(
-      screen.getByText("3 ページを 1 つの PDF に保存します（約 1 MB）"),
+      screen.getByText("3ページを1つのPDFに保存します（約1 MB）"),
     ).toBeInTheDocument();
 
-    fireEvent.click(settingsButton("1 ページごと"));
+    fireEvent.click(settingsButton("1ページごと"));
     expect(
-      screen.getByText(
-        "3 ページを 3 個の PDF に分割して保存します（合計 約 2 MB）",
-      ),
+      screen.getByText("3ページを3件のPDFに分割して保存します（合計 約2 MB）"),
     ).toBeInTheDocument();
   });
 
@@ -324,15 +320,15 @@ describe("what the bottom bar says before saving in parts", () => {
       organizePdf(1, "small.pdf", 2),
       organizePdf(2, "big.pdf", MAX_PDF_PAGES + 1),
     ]);
-    fireEvent.click(settingsButton("元の PDF ごと"));
+    fireEvent.click(settingsButton("元のPDFごと"));
 
     const reason = screen.getByText(
-      `2 番目の PDF は 10001 ページあります。1 つの PDF は 10,000 ページまでです`,
+      `2番目のPDFは10001ページあります。1つのPDFは10,000ページまでです`,
     );
     expect(reason).toHaveClass("error-text");
     expect(startButton()).toBeDisabled();
 
-    fireEvent.click(settingsButton("1 ページごと"));
+    fireEvent.click(settingsButton("1ページごと"));
     expect(startButton()).toBeEnabled();
   });
 
@@ -353,7 +349,7 @@ describe("what the bottom bar says before saving in parts", () => {
 
     expect(
       screen.getByText(
-        "4 ページを 1 つの PDF に保存します（約 4 MB）。1 個の PDF は含まれません",
+        "4ページを1つのPDFに保存します（約4 MB）。1件のPDFは含まれません",
       ),
     ).toBeInTheDocument();
   });
@@ -395,7 +391,7 @@ describe("what the bottom bar says after saving in parts", () => {
     await flush();
 
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("3 個の PDF を保存しました");
+    expect(status).toHaveTextContent("3件のPDFを保存しました");
     expect(status).toHaveClass("success-text");
   });
 
@@ -432,7 +428,7 @@ describe("what the bottom bar says after saving in parts", () => {
 
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(
-      `変換が終わりました：成功 1 件 · 失敗 2 件（2 番目の PDF：report.pdf：${formatErrorMessage(error.code, error.detail, "ja")}）`,
+      `変換が終わりました：成功 1件 · 失敗 2件（2番目のPDF：report.pdf：${formatErrorMessage(error.code, error.detail, "ja")}）`,
     );
     expect(status).toHaveClass("error-text");
   });
@@ -446,7 +442,7 @@ describe("what the bottom bar says after saving in parts", () => {
     await flush();
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      `成功 2 件 · 失敗 1 件（1 番目の PDF：${formatErrorMessage(error.code, error.detail, "ja")}）`,
+      `成功 2件 · 失敗 1件（1番目のPDF：${formatErrorMessage(error.code, error.detail, "ja")}）`,
     );
   });
 
@@ -464,7 +460,7 @@ describe("what the bottom bar says after saving in parts", () => {
 
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(
-      "キャンセルしました：成功 1 件 · 未処理 2 件",
+      "キャンセルしました：成功 1件 · 未処理 2件",
     );
     expect(status).not.toHaveTextContent("保存していません");
   });
@@ -478,11 +474,11 @@ describe("what the bottom bar says after saving in parts", () => {
 
     // The setting changing drops the result, so it is told the same until then.
     expect(screen.getByRole("status")).toHaveTextContent(
-      "3 個の PDF を保存しました",
+      "3件のPDFを保存しました",
     );
     fireEvent.click(settingsButton("結合"));
     expect(
-      screen.queryByText(/個の PDF を保存しました/),
+      screen.queryByText(/個の PDFを保存しました/),
     ).not.toBeInTheDocument();
   });
 
@@ -508,11 +504,11 @@ describe("what the bottom bar says after saving in parts", () => {
     expect(failed.map((badge) => badge.textContent)).toEqual(["✕ 2"]);
     expect(cellOf(1, 2)).toHaveAttribute(
       "aria-label",
-      "report.pdf 2 ページ、2 番目の PDF の先頭（保存に失敗）",
+      "report.pdf 2ページ、2番目のPDFの先頭（保存に失敗）",
     );
     expect(cellOf(1, 1)).toHaveAttribute(
       "aria-label",
-      "report.pdf 1 ページ、1 番目の PDF の先頭",
+      "report.pdf 1ページ、1番目のPDFの先頭",
     );
 
     // Pressing between the pages changes the pages: the result goes, and the badge is as it was.

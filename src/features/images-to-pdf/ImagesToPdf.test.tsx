@@ -142,12 +142,12 @@ describe("ImagesToPdf (T11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "画像を追加" }));
 
     const failed = await screen.findByRole("img", {
-      name: "corrupt.png のサムネイル",
+      name: "corrupt.pngのサムネイル",
     });
     await waitFor(() => {
       expect(failed.querySelector("svg")).not.toBeNull();
     });
-    const loading = screen.getByRole("img", { name: "photo.jpg のサムネイル" });
+    const loading = screen.getByRole("img", { name: "photo.jpgのサムネイル" });
     expect(loading.querySelector("svg")).toBeNull();
   });
 
@@ -199,7 +199,7 @@ describe("ImagesToPdf (T11)", () => {
       mockRun();
       renderHarness();
       await addImages();
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
       fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "キャンセル" })),
@@ -238,7 +238,7 @@ describe("ImagesToPdf (T11)", () => {
       mockRun();
       renderHarness();
       await addImages();
-      fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+      fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
       await screen.findByText("保存先を選んでいます…");
 
       await act(async () => {
@@ -261,7 +261,7 @@ describe("ImagesToPdf (T11)", () => {
       mockRun();
       renderHarness();
       await addImages();
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
       fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "キャンセル" })),
@@ -278,10 +278,10 @@ describe("ImagesToPdf (T11)", () => {
       });
       expect(screen.getByRole("status")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "1 つの PDF" }));
+      fireEvent.click(screen.getByRole("button", { name: "1つのPDF" }));
 
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
-      expect(screen.getByText("2 ページの PDF になります")).toBeInTheDocument();
+      expect(screen.getByText("2ページのPDFになります")).toBeInTheDocument();
     });
   });
 
@@ -329,13 +329,13 @@ describe("ImagesToPdf (T11)", () => {
 
     // Skipped message is displayed in header
     expect(
-      screen.getByText("（対象外：非対応 1 件、フォルダ 1 件）"),
+      screen.getByText("（対象外：非対応 1件、フォルダ 1件）"),
     ).toBeInTheDocument();
 
     // Footer shows page count, and summary is no longer below the list
-    expect(screen.getByText("2 ページの PDF になります")).toBeInTheDocument();
+    expect(screen.getByText("2ページのPDFになります")).toBeInTheDocument();
     expect(
-      screen.getByText("2 ページの PDF になります").closest("footer"),
+      screen.getByText("2ページのPDFになります").closest("footer"),
     ).not.toBeNull();
     expect(document.querySelector(".images-merge-summary")).toBeNull();
   });
@@ -456,8 +456,8 @@ describe("ImagesToPdf (T11)", () => {
     expect(rows[0]).toHaveTextContent("diagram.png");
     expect(rows[1]).toHaveTextContent("photo.jpg");
 
-    // Click "PDF を保存"
-    const saveBtn = screen.getByRole("button", { name: "PDF を保存" });
+    // Click "PDFを保存"
+    const saveBtn = screen.getByRole("button", { name: "PDFを保存" });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
@@ -507,14 +507,14 @@ describe("ImagesToPdf (T11)", () => {
     ).toBeInTheDocument();
 
     // Footer shows 2 pages (excluding error row)
-    expect(screen.getByText("2 ページの PDF になります")).toBeInTheDocument();
+    expect(screen.getByText("2ページのPDFになります")).toBeInTheDocument();
     expect(
-      screen.getByText("2 ページの PDF になります").closest("footer"),
+      screen.getByText("2ページのPDFになります").closest("footer"),
     ).not.toBeNull();
     expect(document.querySelector(".images-merge-summary")).toBeNull();
 
     // Click save
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
 
     await waitFor(() => {
       // Targets only contain valid items 1 and 2, corrupt item 3 is excluded
@@ -560,8 +560,8 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    // Switch output mode to "1 枚ずつ"
-    const eachModeBtn = screen.getByRole("button", { name: "1 枚ずつ" });
+    // Switch output mode to "1枚ずつ別PDF"
+    const eachModeBtn = screen.getByRole("button", { name: "1枚ずつ別PDF" });
     fireEvent.click(eachModeBtn);
 
     // Button label is now "変換を開始", and is ENABLED even without output dir
@@ -623,7 +623,7 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     const startBtn = screen.getByRole("button", { name: "変換を開始" });
     fireEvent.click(startBtn);
 
@@ -661,7 +661,7 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     const startBtn = screen.getByRole("button", { name: "変換を開始" });
     fireEvent.click(startBtn);
 
@@ -706,7 +706,7 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     const startBtn = screen.getByRole("button", { name: "変換を開始" });
     expect(startBtn).toBeEnabled();
 
@@ -741,7 +741,7 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     // Manually pick folder first
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await waitFor(() => {
@@ -771,8 +771,8 @@ describe("ImagesToPdf (T11)", () => {
 
   describe("a start refused because of the output folder", () => {
     const MISSING_MESSAGE =
-      "保存先のフォルダが見つかりません。フォルダを選び直してください";
-    const NOT_WRITABLE_MESSAGE = "保存先のフォルダに書き込めません";
+      "保存先フォルダが見つかりません。フォルダを選び直してください";
+    const NOT_WRITABLE_MESSAGE = "保存先フォルダに書き込めません";
 
     /**
      * Answers the commands of an "each" conversion. `startAnswers` are the
@@ -815,7 +815,7 @@ describe("ImagesToPdf (T11)", () => {
       renderHarness();
       fireEvent.click(screen.getByRole("button", { name: "画像を追加" }));
       await screen.findByText("photo.jpg");
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
       fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
       await screen.findByText("old-folder");
       fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
@@ -1103,18 +1103,18 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Switch to each mode
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
 
     // Check table headers: "ファイル名", "保存するファイル名", "状態", "操作"
     expect(screen.getByText("操作")).toBeInTheDocument();
 
     // Both rows have thumbnails (img or placeholder svg)
     const photoThumb = screen.getByRole("img", {
-      name: "photo.jpg のサムネイル",
+      name: "photo.jpgのサムネイル",
     });
     expect(photoThumb).toBeInTheDocument();
     const corruptThumb = screen.getByRole("img", {
-      name: "corrupt.png のサムネイル",
+      name: "corrupt.pngのサムネイル",
     });
     expect(corruptThumb).toBeInTheDocument();
 
@@ -1188,7 +1188,7 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Switch to each mode
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
 
     const removeBtn = screen.getByRole("button", { name: "外す" });
     fireEvent.click(removeBtn);
@@ -1231,7 +1231,7 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Switch to each mode, pick dir, and select A4 so orientation controls appear
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await waitFor(() => {
       expect(screen.getByText("out")).toBeInTheDocument();
@@ -1250,8 +1250,8 @@ describe("ImagesToPdf (T11)", () => {
     ).not.toBeInTheDocument();
 
     // 2. Settings controls are disabled
-    expect(screen.getByRole("button", { name: "1 つの PDF" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "1 枚ずつ" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1つのPDF" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1枚ずつ別PDF" })).toBeDisabled();
     expect(
       screen.getByRole("combobox", { name: "ページの大きさ" }),
     ).toBeDisabled();
@@ -1309,7 +1309,7 @@ describe("ImagesToPdf (T11)", () => {
     expect(rowBefore).toHaveAttribute("tabindex", "0");
 
     // Start conversion
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
 
     // During conversion: rows do not have tabindex attribute
     await waitFor(() => {
@@ -1367,7 +1367,7 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Start conversion
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
 
     // Progress arrives
     await act(async () => {
@@ -1424,7 +1424,7 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Switch to each mode
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await waitFor(() => {
       expect(screen.getByText("out")).toBeInTheDocument();
@@ -1489,7 +1489,7 @@ describe("ImagesToPdf (T11)", () => {
 
     // Summary above table is displayed
     expect(
-      screen.getByText("変換が終わりました：成功 1 件 · 失敗 1 件"),
+      screen.getByText("変換が終わりました：成功 1件 · 失敗 1件"),
     ).toBeInTheDocument();
   });
 
@@ -1519,7 +1519,7 @@ describe("ImagesToPdf (T11)", () => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
       expect(screen.getByText("diagram.png")).toBeInTheDocument();
     });
-    expect(screen.getByText("（対象外：非対応 1 件）")).toBeInTheDocument();
+    expect(screen.getByText("（対象外：非対応 1件）")).toBeInTheDocument();
 
     // 1. Try removing first item (photo.jpg)
     const removeButtons = screen.getAllByRole("button", {
@@ -1558,13 +1558,13 @@ describe("ImagesToPdf (T11)", () => {
     expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     expect(screen.getByText("diagram.png")).toBeInTheDocument();
     expect(screen.queryByTestId("drop-zone")).not.toBeInTheDocument();
-    expect(screen.getByText("（対象外：非対応 1 件）")).toBeInTheDocument();
+    expect(screen.getByText("（対象外：非対応 1件）")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
   describe("notes that were dropped", () => {
     const DROPPED_JA = [
-      "並べた順に 1 ページずつ入れて、1 つの PDF にします",
+      "並べた順に 1ページずつ入れて、1つのPDF にします",
       "画像ごとに PDF を作ります",
       "ドラッグか ↑↓ ボタンで並べ替えられます",
       "変換中は設定を変えられません",
@@ -1595,7 +1595,7 @@ describe("ImagesToPdf (T11)", () => {
     }
 
     it.each([
-      ["ja-JP", "画像を追加", "1 枚ずつ", DROPPED_JA],
+      ["ja-JP", "画像を追加", "1枚ずつ別PDF", DROPPED_JA],
       ["en-US", "Add images", "Each image", DROPPED_EN],
     ])("says none of them in %s", async (lang, add, each, dropped) => {
       mockTwoImages();
@@ -1616,13 +1616,15 @@ describe("ImagesToPdf (T11)", () => {
       mockTwoImages();
       renderHarness("ja-JP");
 
-      expect(screen.getByText("画像の大きさのページにします")).toBeVisible();
+      expect(
+        screen.getByText("余白なしで画像サイズのページにします"),
+      ).toBeVisible();
     });
   });
 
   describe("summary of 'Single PDF'", () => {
     /**
-     * Runs "PDF を保存" the way the backend does: the item results and
+     * Runs "PDFを保存" the way the backend does: the item results and
      * `job-finished` arrive first, then the command resolves with `result`.
      */
     async function mergeAndFinish(
@@ -1664,7 +1666,7 @@ describe("ImagesToPdf (T11)", () => {
 
       fireEvent.click(
         screen.getByRole("button", {
-          name: lang === "ja-JP" ? "PDF を保存" : "Save PDF",
+          name: lang === "ja-JP" ? "PDFを保存" : "Save PDF",
         }),
       );
       await act(async () => {
@@ -1706,7 +1708,7 @@ describe("ImagesToPdf (T11)", () => {
       );
 
       expect(await screen.findByRole("status")).toHaveTextContent(
-        "変換が終わりました：10 ページの PDF を保存しました · 失敗 1 枚",
+        "変換が終わりました：10ページのPDFを保存しました · 失敗 1枚",
       );
       expect(screen.queryByText(/merged\.pdf/)).not.toBeInTheDocument();
     });
@@ -1718,7 +1720,7 @@ describe("ImagesToPdf (T11)", () => {
       );
 
       expect(await screen.findByRole("status")).toHaveTextContent(
-        /^変換が終わりました：2 ページの PDF を保存しました$/,
+        /^変換が終わりました：2ページのPDFを保存しました$/,
       );
     });
 
@@ -1729,7 +1731,7 @@ describe("ImagesToPdf (T11)", () => {
       ]);
 
       expect(screen.getByRole("status")).toHaveTextContent(
-        /^変換が終わりました：失敗 2 件$/,
+        /^変換が終わりました：失敗 2件$/,
       );
       expect(screen.getAllByText("✕ 失敗")).toHaveLength(2);
     });
@@ -1745,7 +1747,7 @@ describe("ImagesToPdf (T11)", () => {
       );
 
       expect(screen.getByRole("status")).toHaveTextContent(
-        /^キャンセルしました：PDF は保存していません$/,
+        /^キャンセルしました：PDFは保存していません$/,
       );
       expect(screen.getAllByText("キャンセル")).toHaveLength(2);
       expect(screen.queryByText("✓ 完了")).not.toBeInTheDocument();
@@ -1785,15 +1787,13 @@ describe("ImagesToPdf (T11)", () => {
       fireEvent.click(screen.getByRole("button", { name: "画像を追加" }));
       await screen.findByText("photo.jpg");
 
-      fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+      fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
 
       await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: "PDF を保存" }),
-        ).toBeEnabled(),
+        expect(screen.getByRole("button", { name: "PDFを保存" })).toBeEnabled(),
       );
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
-      expect(screen.getByText("2 ページの PDF になります")).toBeInTheDocument();
+      expect(screen.getByText("2ページのPDFになります")).toBeInTheDocument();
     });
   });
 
@@ -1945,12 +1945,14 @@ describe("ImagesToPdf (T11)", () => {
     for (const name of ["自動", "縦", "横"]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
-    expect(screen.getByText("用紙を選ぶと使えます")).toBeInTheDocument();
+    expect(
+      screen.getByText("用紙サイズを選ぶと設定できます"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("横長の画像は横、それ以外は縦にします"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("画像の大きさのページにします"),
+      screen.getByText("余白なしで画像サイズのページにします"),
     ).toBeInTheDocument();
 
     const pageSizeSelect = screen.getByRole("combobox", {
@@ -1969,7 +1971,9 @@ describe("ImagesToPdf (T11)", () => {
     expect(portraitBtn).toHaveAttribute("aria-pressed", "false");
     expect(landscapeBtn).toHaveAttribute("aria-pressed", "false");
     expect(autoBtn).toBeEnabled();
-    expect(screen.queryByText("用紙を選ぶと使えます")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("用紙サイズを選ぶと設定できます"),
+    ).not.toBeInTheDocument();
 
     // Hint is shown for "auto"
     expect(
@@ -2001,9 +2005,11 @@ describe("ImagesToPdf (T11)", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByText("用紙を選ぶと使えます")).toBeInTheDocument();
     expect(
-      screen.getByText("画像の大きさのページにします"),
+      screen.getByText("用紙サイズを選ぶと設定できます"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("余白なしで画像サイズのページにします"),
     ).toBeInTheDocument();
 
     // Switch back to "jisB5" - orientation selection (portrait) is still retained!
@@ -2016,13 +2022,13 @@ describe("ImagesToPdf (T11)", () => {
       screen.queryByText("横長の画像は横、それ以外は縦にします"),
     ).not.toBeInTheDocument();
 
-    // Add an image and click "PDF を保存" to verify args
+    // Add an image and click "PDFを保存" to verify args
     fireEvent.click(screen.getByRole("button", { name: "画像を追加" }));
     await waitFor(() => {
       expect(screen.getByText("photo.jpg")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         cmd: "save_merged_pdf",
@@ -2065,7 +2071,7 @@ describe("ImagesToPdf (T11)", () => {
     });
 
     // Switch to each mode and pick dir
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await waitFor(() => {
       expect(screen.getByText("out")).toBeInTheDocument();
@@ -2174,28 +2180,32 @@ describe("ImagesToPdf (T11)", () => {
       expect(standard).toHaveAttribute("aria-pressed", "true");
       expect(pdfA).toHaveAttribute("aria-pressed", "false");
       expect(
-        screen.queryByText("CMYK の画像は使えません"),
+        screen.queryByText("長期保存向けの形式です。CMYKの画像は使えません"),
       ).not.toBeInTheDocument();
 
       fireEvent.click(pdfA);
       expect(pdfA).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByText("CMYK の画像は使えません")).toBeInTheDocument();
-      expect(screen.getByText("CMYK の画像は使えません")).toHaveClass("hint");
+      expect(
+        screen.getByText("長期保存向けの形式です。CMYKの画像は使えません"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("長期保存向けの形式です。CMYKの画像は使えません"),
+      ).toHaveClass("hint");
 
       fireEvent.click(standard);
       expect(pdfA).toHaveAttribute("aria-pressed", "false");
       expect(
-        screen.queryByText("CMYK の画像は使えません"),
+        screen.queryByText("長期保存向けの形式です。CMYKの画像は使えません"),
       ).not.toBeInTheDocument();
     });
 
     it("sits under the orientation and above the output folder", async () => {
       mockOneImage();
       renderHarness();
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
 
       const orientation = screen.getByRole("group", { name: "向き" });
-      const box = screen.getByRole("group", { name: "PDF の形式" });
+      const box = screen.getByRole("group", { name: "PDFの形式" });
       const folder = screen.getByRole("button", { name: "フォルダを選ぶ" });
       expect(
         orientation.compareDocumentPosition(box) &
@@ -2214,7 +2224,9 @@ describe("ImagesToPdf (T11)", () => {
         screen.getByRole("group", { name: "PDF format" }),
       ).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "PDF/A" }));
-      expect(screen.getByText("CMYK images can't be used")).toBeInTheDocument();
+      expect(
+        screen.getByText("For long-term archiving. CMYK images can't be used."),
+      ).toBeInTheDocument();
     });
 
     it("sends the choice to save_merged_pdf", async () => {
@@ -2223,7 +2235,7 @@ describe("ImagesToPdf (T11)", () => {
       await addPhoto();
 
       fireEvent.click(screen.getByRole("button", { name: "PDF/A" }));
-      fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+      fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
       await waitFor(() => {
         expect(calls).toContainEqual({
           cmd: "save_merged_pdf",
@@ -2243,7 +2255,7 @@ describe("ImagesToPdf (T11)", () => {
       renderHarness();
       await addPhoto();
 
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
       fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
       await waitFor(() => {
         expect(screen.getByText("out")).toBeInTheDocument();
@@ -2270,7 +2282,7 @@ describe("ImagesToPdf (T11)", () => {
       renderHarness();
       await addPhoto();
 
-      fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+      fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
       fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
       await waitFor(() => {
         expect(screen.getByText("out")).toBeInTheDocument();
@@ -2331,9 +2343,9 @@ describe("ImagesToPdf (T11)", () => {
       expect(
         screen.getByText("1000 × 800 · TIFF · 488 KB"),
       ).toBeInTheDocument();
-      // 12-page TIFF: shows "12 ページ"
+      // 12-page TIFF: shows "12ページ"
       expect(
-        screen.getByText("1728 × 1143 · TIFF · 12 ページ · 1.2 MB"),
+        screen.getByText("1728 × 1143 · TIFF · 12ページ · 1.2 MB"),
       ).toBeInTheDocument();
       // JPEG: no page count
       expect(

@@ -146,7 +146,7 @@ describe("the settings of the organize tab", () => {
 
     pressCell(cellOf(1, 1));
     releasePointer();
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     await addThroughMenu();
 

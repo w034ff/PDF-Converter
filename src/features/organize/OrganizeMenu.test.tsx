@@ -80,7 +80,7 @@ describe("the menu of a page", () => {
 
     fireEvent.contextMenu(cellOf(1, 3));
     expect(selectedKeys()).toEqual(["1:2", "1:3"]);
-    fireEvent.click(item("右に回す"));
+    fireEvent.click(item("右に回転"));
 
     expect(angleOf(2)).toBe("90°");
     expect(angleOf(3)).toBe("90°");
@@ -91,7 +91,7 @@ describe("the menu of a page", () => {
     await openOrganizeTab({ pdfs: [BOOK] });
 
     fireEvent.contextMenu(cellOf(1, 2));
-    fireEvent.click(item("左に回す"));
+    fireEvent.click(item("左に回転"));
     expect(angleOf(2)).toBe("270°");
 
     fireEvent.contextMenu(cellOf(1, 2));
@@ -105,8 +105,8 @@ describe("the menu of a page", () => {
 
     fireEvent.contextMenu(cellOf(1, 2));
 
-    expect(item("左に回す")).toHaveAttribute("aria-keyshortcuts", "L");
-    expect(item("右に回す")).toHaveAttribute("aria-keyshortcuts", "R");
+    expect(item("左に回転")).toHaveAttribute("aria-keyshortcuts", "L");
+    expect(item("右に回転")).toHaveAttribute("aria-keyshortcuts", "R");
     expect(item("削除")).toHaveAttribute("aria-keyshortcuts", "Delete");
     expect(item("削除")).toHaveTextContent("Delete");
   });
@@ -115,7 +115,7 @@ describe("the menu of a page", () => {
     await openOrganizeTab({ pdfs: [BOOK] });
 
     fireEvent.contextMenu(cellOf(1, 2));
-    fireEvent.keyDown(item("左に回す"), { key: "Escape" });
+    fireEvent.keyDown(item("左に回転"), { key: "Escape" });
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(document.activeElement).toBe(cellOf(1, 2));
@@ -126,7 +126,7 @@ describe("the menu of a page", () => {
 
     fireEvent.contextMenu(cellOf(1, 2));
 
-    expect(itemNames()).toEqual(["左に回す", "右に回す", "削除"]);
+    expect(itemNames()).toEqual(["左に回転", "右に回転", "削除"]);
   });
 
   it("puts in and takes out the break before the page pressed alone", async () => {
@@ -160,7 +160,7 @@ describe("the menu of a page", () => {
     fireEvent.contextMenu(cellOf(1, 2));
     expect(screen.getByRole("menu")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await flush();
 
     expect(fireEvent.contextMenu(cellOf(1, 3))).toBe(false);

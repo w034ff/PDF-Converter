@@ -196,23 +196,78 @@ export function exportSizeText(t: Translations, size: ExportSize): string {
   );
 }
 
-/** The areas in the order the list shows them: by page, and by `key` within a page. */
+/** Minimum vertical overlap ratio with the row's first area to share a row (matches `is_same_row` in `crates/core/src/region.rs`). */
+const SAME_ROW_OVERLAP_RATIO = 0.5;
+
+function isSameRow(first: RectPt, rect: RectPt): boolean {
+  const overlap = Math.min(first[3], rect[3]) - Math.max(first[1], rect[1]);
+  const shorter = Math.min(first[3] - first[1], rect[3] - rect[1]);
+  return overlap >= shorter * SAME_ROW_OVERLAP_RATIO;
+}
+
+/**
+ * Orders areas of a single page in export position order (design §6.4):
+ * rows from top to bottom, left to right within each row, matching
+ * `position_order` in `crates/core/src/region.rs`.
+ */
+export function areasInPositionOrder(areas: readonly CropArea[]): CropArea[] {
+  const byTop = [...areas].sort(
+    (a, b) => a.rectPt[1] - b.rectPt[1] || a.key - b.key,
+  );
+  const rows: CropArea[][] = [];
+  for (const area of byTop) {
+    const last = rows.at(-1);
+    if (last !== undefined && isSameRow(last[0].rectPt, area.rectPt)) {
+      last.push(area);
+    } else {
+      rows.push([area]);
+    }
+  }
+  return rows.flatMap((row) =>
+    row.sort((a, b) => a.rectPt[0] - b.rectPt[0] || a.key - b.key),
+  );
+}
+
+/**
+ * Maps each checked area's `key` on a page (already in position order) to its
+ * 1-based export sequence number, matching the `_1`, `_2`, ... file suffix.
+ */
+export function pageExportNumbers(
+  orderedPageAreas: readonly CropArea[],
+): Map<number, number> {
+  const numbers = new Map<number, number>();
+  let next = 1;
+  for (const area of orderedPageAreas) {
+    if (area.checked) {
+      numbers.set(area.key, next);
+      next += 1;
+    }
+  }
+  return numbers;
+}
+
+/** The areas in the order the list shows them: by page, and in position order within a page. */
 export function areasInListOrder(areas: readonly CropArea[]): CropArea[] {
-  return [...areas].sort((a, b) => a.page - b.page || a.key - b.key);
+  return areasByPage(areas).flatMap((group) => group.areas);
 }
 
 /** The areas in list order, split by page; pages without areas are left out. */
 export function areasByPage(
   areas: readonly CropArea[],
 ): { page: number; areas: CropArea[] }[] {
-  const groups: { page: number; areas: CropArea[] }[] = [];
-  for (const area of areasInListOrder(areas)) {
-    const last = groups.at(-1);
-    if (last?.page === area.page) {
-      last.areas.push(area);
+  const byPage = new Map<number, CropArea[]>();
+  for (const area of areas) {
+    const list = byPage.get(area.page);
+    if (list === undefined) {
+      byPage.set(area.page, [area]);
     } else {
-      groups.push({ page: area.page, areas: [area] });
+      list.push(area);
     }
   }
-  return groups;
+  return [...byPage.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([page, pageAreas]) => ({
+      page,
+      areas: areasInPositionOrder(pageAreas),
+    }));
 }

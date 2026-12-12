@@ -42,7 +42,13 @@ function CropNotices() {
     );
   } else if (openNotice?.kind === "notOnePdf") {
     notices.push(
-      <NoticeDisplay key="open" icon="info" message={t.crop.notOnePdf} />,
+      <NoticeDisplay
+        key="open"
+        icon="info"
+        message={t.crop.notOnePdf}
+        onDismiss={() => dispatch({ type: "CROP_OPEN_NOTICE", notice: null })}
+        dismissLabel={t.errors.dismiss}
+      />,
     );
   }
   if (crop.layoutUnavailable) {

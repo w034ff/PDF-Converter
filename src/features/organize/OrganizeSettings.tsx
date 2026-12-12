@@ -45,11 +45,6 @@ export function OrganizeSettings() {
           }
           disabled={locked}
         />
-        <span className="hint">
-          {isSplit
-            ? t.organize.settings.outputSplitHint
-            : t.organize.settings.outputSingleHint}
-        </span>
       </div>
       {isSplit && (
         <>

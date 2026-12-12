@@ -53,7 +53,7 @@ describe("the grid of ten thousand pages", () => {
     await openOrganizeTab({ pdfs: [BIG] });
 
     expect(
-      screen.getByText("10000 ページ", { selector: ".organize-band-count" }),
+      screen.getByText("10000ページ", { selector: ".organize-band-count" }),
     ).toBeInTheDocument();
     expect(drawnCells()).toHaveLength(
       COLUMNS * (ROWS_IN_VIEW + ORGANIZE_OVERSCAN_ROWS),
@@ -134,7 +134,7 @@ describe("the grid of ten thousand pages", () => {
 
     expect(cell).toHaveAttribute("aria-setsize", "10000");
     expect(cell).toHaveAttribute("aria-posinset", String(500 * COLUMNS + 3));
-    expect(cell).toHaveAccessibleName("big.pdf 2503 ページ");
+    expect(cell).toHaveAccessibleName("big.pdf 2503ページ");
   });
 
   it("changes the number of columns with the width", async () => {
@@ -208,7 +208,7 @@ describe("a cell", () => {
     await openOrganizeTab({ pdfs: [organizePdf(1, "a.pdf", 2)] });
     await flush();
     pressCell(cellOf(1, 2));
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     await flush();
 
     const cell = cellOf(1, 2);
@@ -217,9 +217,9 @@ describe("a cell", () => {
       height: "84px",
     });
     expect(cell).toHaveTextContent("90°");
-    expect(cell).toHaveAccessibleName("a.pdf 2 ページ、90°");
+    expect(cell).toHaveAccessibleName("a.pdf 2ページ、90°");
     expect(cellOf(1, 1)).not.toHaveTextContent("°");
-    expect(cellOf(1, 1)).toHaveAccessibleName("a.pdf 1 ページ");
+    expect(cellOf(1, 1)).toHaveAccessibleName("a.pdf 1ページ");
   });
 
   it("does not ask for a new picture when a page is turned, but turns the one it has", async () => {
@@ -232,7 +232,7 @@ describe("a cell", () => {
     expect(asked).toBe(2);
 
     pressCell(cellOf(1, 2));
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ORGANIZE_THUMBNAIL_DELAY_MS * 2);
     });

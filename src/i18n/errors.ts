@@ -6,10 +6,10 @@ export const ERROR_MESSAGES_JA: Record<ErrorCode, string> = {
   DecodeFailed:
     "画像を読み込めませんでした。ファイルが壊れている可能性があります",
   PdfOpenFailed:
-    "PDF を読み込めませんでした。ファイルが壊れている可能性があります",
+    "PDFを読み込めませんでした。ファイルが壊れている可能性があります",
   PasswordProtected: "パスワードで保護されています",
-  TooLarge: "画像が大きすぎます（上限 {detail} ピクセル）",
-  TooManyPages: "ページ数が多すぎます（上限 {detail} ページ）",
+  TooLarge: "画像が大きすぎます（上限 {detail}ピクセル）",
+  TooManyPages: "ページ数が多すぎます（上限 {detail}ページ）",
   RenderTooLarge:
     "この解像度では大きすぎて画像にできません。解像度を下げてください",
   WorkerCrashed:
@@ -17,20 +17,20 @@ export const ERROR_MESSAGES_JA: Record<ErrorCode, string> = {
   WorkerTimeout: "処理に時間がかかりすぎたため中止しました",
   ReadFailed: "ファイルの読み込みに失敗しました",
   WriteFailed: "ファイルの書き込みに失敗しました",
-  InvalidPageRange: "ページの範囲の書き方が正しくありません（{detail}）",
+  InvalidPageRange: "ページ範囲の指定が正しくありません（{detail}）",
   ConversionRunning: "変換中は操作できません",
-  UnknownHandle: "ファイルをもう一度追加してください",
+  UnknownHandle: "ファイルの参照が無効になりました。もう一度追加してください",
   InvalidParams: "無効な設定です",
   OutputDirMissing:
-    "保存先のフォルダが見つかりません。フォルダを選び直してください",
-  OutputDirNotWritable: "保存先のフォルダに書き込めません",
-  CmykNotAllowedInPdfA: "PDF/A では CMYK の画像を使えません",
+    "保存先フォルダが見つかりません。フォルダを選び直してください",
+  OutputDirNotWritable: "保存先フォルダに書き込めません",
+  CmykNotAllowedInPdfA: "PDF/AではCMYKの画像を使えません",
   LayoutUnavailable:
-    "候補を表示できません（レイアウトの解析を使えません）。範囲は手で選べます",
+    "自動検出を利用できないため候補を表示できません。切り出し範囲は手動で指定できます",
   OutputTooLarge:
     "出力サイズが上限を超えています（{detail}）。分割して保存してください",
   MergeTooLarge:
-    "結合する PDF が大きすぎます（見積もり / この PC の上限：{detail}）。「1 枚ずつ」で保存するか、画像を減らしてください",
+    "結合するPDFが大きすぎます（推定サイズ / このPCの上限：{detail}）。「1枚ずつ別PDF」で保存するか、画像を減らしてください",
 };
 
 export const ERROR_MESSAGES_EN: Record<ErrorCode, string> = {

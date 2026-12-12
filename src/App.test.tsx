@@ -104,7 +104,7 @@ describe("App", () => {
     expect(pdfsTab).toHaveAttribute("aria-selected", "false");
     expect(pdfsTab).not.toHaveAttribute("aria-pressed");
     expect(
-      screen.getByRole("button", { name: "PDF を保存" }),
+      screen.getByRole("button", { name: "PDFを保存" }),
     ).toBeInTheDocument();
 
     // Click PDF to Images tab
@@ -299,7 +299,7 @@ describe("App", () => {
 
       const output = screen.getByRole("group", { name: "出力" });
       expect(
-        within(output).getByRole("button", { name: "1 つの PDF" }),
+        within(output).getByRole("button", { name: "1つのPDF" }),
       ).toHaveAttribute("aria-pressed", "true");
     });
 
@@ -314,7 +314,7 @@ describe("App", () => {
 
       const output = screen.getByRole("group", { name: "出力" });
       expect(
-        within(output).getByRole("button", { name: "1 つの PDF" }),
+        within(output).getByRole("button", { name: "1つのPDF" }),
       ).toHaveAttribute("aria-pressed", "true");
     });
   });
@@ -596,7 +596,7 @@ describe("App", () => {
       const dialog = openAbout();
 
       expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        "pdfium を読み込めません：PdfiumUnavailable: library not found",
+        "PDF処理エンジン（pdfium）を読み込めません：PdfiumUnavailable: library not found",
       );
     });
 
@@ -616,7 +616,7 @@ describe("App", () => {
       const dialog = openAbout();
 
       const toggle = within(dialog).getByRole("button", {
-        name: "第三者ライセンスを表示",
+        name: "サードパーティライセンスを表示",
       });
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       fireEvent.click(toggle);
@@ -680,7 +680,7 @@ describe("App", () => {
 
       // Switch to PDF to Images tab
       fireEvent.click(screen.getByRole("tab", { name: "PDF → 画像" }));
-      expect(screen.getByText("PDF を追加してください")).toBeInTheDocument();
+      expect(screen.getByText("PDFを追加してください")).toBeInTheDocument();
       expect(
         screen.queryByText("画像を追加してください"),
       ).not.toBeInTheDocument();
@@ -742,10 +742,10 @@ describe("App", () => {
       await screen.findByText("test1.png");
 
       // Footer now shows the idle status for 2 images
-      expect(screen.getByText("2 ページの PDF になります")).toBeInTheDocument();
+      expect(screen.getByText("2ページのPDFになります")).toBeInTheDocument();
 
-      // Click "PDF を保存" to start conversion
-      fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+      // Click "PDFを保存" to start conversion
+      fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
 
       // While job runs (e.g. progress event received), JobFooter shows progress instead of idle status
       const progressPayload: JobProgressPayload = {
@@ -758,7 +758,7 @@ describe("App", () => {
       });
 
       expect(
-        screen.queryByText("2 ページの PDF になります"),
+        screen.queryByText("2ページのPDFになります"),
       ).not.toBeInTheDocument();
       expect(
         screen.getByRole("progressbar", { name: "進捗" }),
@@ -780,7 +780,7 @@ describe("App", () => {
         /^変換が終わりました：/,
       );
       expect(
-        screen.queryByText("2 ページの PDF になります"),
+        screen.queryByText("2ページのPDFになります"),
       ).not.toBeInTheDocument();
     });
   });

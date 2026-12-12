@@ -129,17 +129,17 @@ describe("PdfToImages integration workflow", () => {
     fireEvent.click(pdfsTab);
 
     // Initial state: DropZone shown, "変換を開始" disabled
-    expect(screen.getByText("PDF を追加")).toBeInTheDocument();
+    expect(screen.getByText("PDFを追加")).toBeInTheDocument();
     const startButton = screen.getByRole("button", { name: "変換を開始" });
     expect(startButton).toBeDisabled();
 
-    // Click "PDF を追加" to add 1 PDF
-    const addButtons = screen.getAllByRole("button", { name: "PDF を追加" });
+    // Click "PDFを追加" to add 1 PDF
+    const addButtons = screen.getAllByRole("button", { name: "PDFを追加" });
     fireEvent.click(addButtons[0]);
 
     // Single PDF view appears
     expect(await screen.findByText("sample1.pdf")).toBeInTheDocument();
-    expect(screen.getByText("3 ページ · A4 · 1.0 MB")).toBeInTheDocument();
+    expect(screen.getByText("3ページ · A4 · 1.0 MB")).toBeInTheDocument();
 
     // 3 thumbnail cards are rendered for 3 pages
     const thumb1 = screen.getByTestId("page-thumbnail-1");
@@ -170,7 +170,7 @@ describe("PdfToImages integration workflow", () => {
 
     // check_page_range is called, and page count appears
     expect(
-      await screen.findByText("2 ページを PNG で保存します"),
+      await screen.findByText("2ページをPNGで保存します"),
     ).toBeInTheDocument();
     expect(thumb1.querySelector(".pdf-page-container")).toHaveClass(
       "is-highlighted",
@@ -257,7 +257,7 @@ describe("PdfToImages integration workflow", () => {
 
     // Summary banner appears on top of the list
     expect(
-      await screen.findByText("変換が終わりました：2 ページ保存しました"),
+      await screen.findByText("変換が終わりました：2ページ保存しました"),
     ).toBeInTheDocument();
 
     // Add a second PDF to switch to batch view table
@@ -265,11 +265,11 @@ describe("PdfToImages integration workflow", () => {
       added: [SAMPLE_PDF_2],
       skipped: NO_SKIPPED,
     };
-    const addPdfHeaderBtn = screen.getByRole("button", { name: "PDF を追加" });
+    const addPdfHeaderBtn = screen.getByRole("button", { name: "PDFを追加" });
     fireEvent.click(addPdfHeaderBtn);
 
     // Multi-PDF table view is now active
-    expect(await screen.findByText("PDF 2 件")).toBeInTheDocument();
+    expect(await screen.findByText("PDF 2件")).toBeInTheDocument();
     expect(screen.getByRole("table")).toBeInTheDocument();
 
     const rows = screen.getAllByRole("row");
@@ -290,7 +290,7 @@ describe("PdfToImages integration workflow", () => {
     });
 
     // View returns to empty DropZone
-    expect(await screen.findByText("PDF を追加")).toBeInTheDocument();
+    expect(await screen.findByText("PDFを追加")).toBeInTheDocument();
   });
 
   it("forgets an output folder that has gone, and asks for one on the next start", async () => {
@@ -316,7 +316,7 @@ describe("PdfToImages integration workflow", () => {
 
     render(<App initialNavLang="ja" initialSettings={null} />);
     fireEvent.click(screen.getByRole("tab", { name: "PDF → 画像" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "PDF を追加" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "PDFを追加" })[0]);
     await screen.findByText("sample1.pdf");
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await waitFor(() => {
@@ -328,7 +328,7 @@ describe("PdfToImages integration workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
 
     expect(await screen.findByTestId("error-display")).toHaveTextContent(
-      "保存先のフォルダが見つかりません。フォルダを選び直してください",
+      "保存先フォルダが見つかりません。フォルダを選び直してください",
     );
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "変換を開始" })).toBeEnabled();
@@ -366,7 +366,7 @@ describe("PdfToImages integration workflow", () => {
 
     render(<App initialNavLang="ja" initialSettings={null} />);
     fireEvent.click(screen.getByRole("tab", { name: "PDF → 画像" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "PDF を追加" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "PDFを追加" })[0]);
     await screen.findByText("sample1.pdf");
     fireEvent.click(screen.getByRole("button", { name: "フォルダを選ぶ" }));
     await screen.findByText("read-only");
@@ -374,11 +374,11 @@ describe("PdfToImages integration workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
 
     expect(await screen.findByTestId("error-display")).toHaveTextContent(
-      "保存先のフォルダに書き込めません",
+      "保存先フォルダに書き込めません",
     );
-    expect(
-      screen.getAllByText("保存先のフォルダに書き込めません"),
-    ).toHaveLength(1);
+    expect(screen.getAllByText("保存先フォルダに書き込めません")).toHaveLength(
+      1,
+    );
     expect(calls.filter((c) => c.cmd === "pick_output_dir")).toHaveLength(1);
     expect(calls.filter((c) => c.cmd === "start_pdfs_to_images")).toHaveLength(
       1,
@@ -409,7 +409,7 @@ describe("PdfToImages integration workflow", () => {
     fireEvent.click(screen.getByRole("tab", { name: "PDF → 画像" }));
 
     // Add 2 PDFs
-    fireEvent.click(screen.getAllByRole("button", { name: "PDF を追加" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "PDFを追加" })[0]);
     expect(await screen.findByRole("table")).toBeInTheDocument();
 
     // Pick output directory
@@ -446,7 +446,7 @@ describe("PdfToImages integration workflow", () => {
     expect(screen.getByText("✕ 一部失敗")).toBeInTheDocument();
     // The summary lists it as a partial failure, not a failure.
     expect(screen.getByRole("status")).toHaveTextContent(
-      "キャンセルしました：一部失敗 1 件 · 未処理 1 件",
+      "キャンセルしました：一部失敗 1件 · 未処理 1件",
     );
     expect(screen.getByText("失敗したページ：2")).toBeInTheDocument();
   });

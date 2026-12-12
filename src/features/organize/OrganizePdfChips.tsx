@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CloseIcon, LockIcon } from "../../components";
 import {
   formatErrorMessage,
@@ -24,8 +25,9 @@ export interface OrganizePdfChipsProps {
  * needed a password, and the number of pages the PDF has (not the number left
  * in the grid). A PDF that waits for its password is yellow with the button
  * to enter it, and one that cannot be read is red with the reason as its title.
- * Those two come first, in the order they were added: they are not saved until
- * dealt with, and at the end of the row they would be out of view.
+ * Chips stay in the order they were added so unlocking a password-protected
+ * PDF does not jump it to another position; adding PDFs scrolls the row to the
+ * end so newly added chips stay visible.
  */
 export function OrganizePdfChips({
   onRemove,
@@ -34,13 +36,20 @@ export function OrganizePdfChips({
   const { organize, job, language } = useAppState();
   const t = getTranslations(language.language).organize;
   const locked = isJobActive(job);
-  const chips = [
-    ...organize.pdfs.filter((pdf) => pdf.error !== null),
-    ...organize.pdfs.filter((pdf) => pdf.error === null),
-  ];
+  const chips = organize.pdfs;
+  const listRef = useRef<HTMLDivElement>(null);
+  const prevCountRef = useRef(chips.length);
+
+  useEffect(() => {
+    if (chips.length > prevCountRef.current && listRef.current !== null) {
+      listRef.current.scrollLeft = listRef.current.scrollWidth;
+    }
+    prevCountRef.current = chips.length;
+  }, [chips.length]);
 
   return (
     <div
+      ref={listRef}
       role="list"
       aria-label={t.pdfListAria}
       className="organize-chips"

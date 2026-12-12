@@ -22,11 +22,11 @@ describe("ListRow", () => {
       <ListRow
         title="diagram.png"
         thumbnailSrc="blob:test-thumbnail"
-        thumbnailAlt="diagram.png のサムネイル"
+        thumbnailAlt="diagram.pngのサムネイル"
       />,
     );
 
-    const img = screen.getByRole("img", { name: "diagram.png のサムネイル" });
+    const img = screen.getByRole("img", { name: "diagram.pngのサムネイル" });
     expect(img).toBeInTheDocument();
   });
 
