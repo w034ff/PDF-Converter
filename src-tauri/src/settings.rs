@@ -4,7 +4,7 @@
 //! they can run without a Tauri app.
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use pdfconv_worker::{DEFAULT_RENDER_DPI, is_render_dpi_in_range};
@@ -628,13 +628,20 @@ impl OutputDirs {
     }
 }
 
-/// The name of the last component of `dir`, or the whole path for one that has
-/// none (a drive or the root).
+/// The last two folder names of `dir`, joined by the platform's separator
+/// (`Documents\out` on Windows), or the single folder name when it sits
+/// directly under a root or drive, or the whole path for one that has none (a
+/// drive or the root). Keeps full paths out of the WebView while still
+/// distinguishing common names such as `out`.
 pub fn dir_label(dir: &Path) -> String {
-    dir.file_name().map_or_else(
-        || dir.to_string_lossy().into_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
+    let Some(name) = dir.file_name() else {
+        return dir.to_string_lossy().into_owned();
+    };
+    let name_str = name.to_string_lossy();
+    match dir.parent().and_then(Path::file_name) {
+        Some(parent) => format!("{}{MAIN_SEPARATOR}{name_str}", parent.to_string_lossy()),
+        None => name_str.into_owned(),
+    }
 }
 
 fn label_of(state: &AppState, kind: OutputKind) -> Option<OutputDirLabel> {
@@ -710,4 +717,24 @@ pub fn clear_output_dir(state: &AppState, kind: OutputKind) -> Result<(), IpcErr
     let persisted = state.settings.clear_output_dir(kind);
     state.output_dirs.set(kind, None);
     persisted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dir_label;
+    use std::path::{MAIN_SEPARATOR, Path};
+
+    #[test]
+    fn dir_label_shows_parent_and_folder_name() {
+        assert_eq!(
+            dir_label(Path::new("/tmp/pdfconv-qa/out")),
+            format!("pdfconv-qa{MAIN_SEPARATOR}out")
+        );
+    }
+
+    #[test]
+    fn dir_label_falls_back_to_single_name_at_root() {
+        assert_eq!(dir_label(Path::new("/out")), "out");
+        assert_eq!(dir_label(Path::new("/")), "/");
+    }
 }

@@ -1,3 +1,5 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,8 +69,7 @@ function viewport(): HTMLElement {
   return screen.getByTestId("crop-viewport");
 }
 
-const DRAWING_NOTE =
-  "ドラッグで範囲を描きます（Enter でページ全体、Esc でやめる）";
+const DRAWING_NOTE = "ドラッグで範囲を描きます（Enterでページ全体、Escで終了）";
 
 /** Whether a drag would draw an area; the note under the page says so too. */
 function isDrawing(): boolean {
@@ -125,6 +126,27 @@ describe("the stacking", () => {
       overlay().querySelectorAll<HTMLElement>("[tabindex='0']"),
     ).map((element) => element.dataset.kind ?? element.dataset.testid);
     expect(tabbable).toEqual(["figure", "crop-photo-frame", "chart"]);
+  });
+
+  it("lifts only the selected area above overlapping candidates via CSS z-index, below resize handles", async () => {
+    await openNested();
+    fireEvent.click(suggestion("figure"));
+    await flush();
+
+    const area = screen.getByTestId("crop-area");
+    expect(area).toHaveClass("is-selected");
+
+    // Deselecting drops is-selected so overlapping candidates inside can be pressed again.
+    fireEvent.click(overlay());
+    expect(area).not.toHaveClass("is-selected");
+
+    const css = fs.readFileSync(path.resolve(__dirname, "crop.css"), "utf8");
+    const selectedRule = css.match(/\.crop-area\.is-selected\s*\{([^}]*)\}/);
+    const handleRule = css.match(/\.crop-handle\s*\{([^}]*)\}/);
+    const selectedZ = Number(selectedRule?.[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const handleZ = Number(handleRule?.[1].match(/z-index:\s*(\d+)/)?.[1]);
+    expect(selectedZ).toBeGreaterThan(1);
+    expect(handleZ).toBeGreaterThan(selectedZ);
   });
 });
 
@@ -373,7 +395,7 @@ describe("drawing", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
     const [row] = areaRows();
-    expect(rowText(row)).toContain("手で選んだ範囲");
+    expect(rowText(row)).toContain("手動範囲");
     expect(rowText(row)).toContain("150 dpi · 1240 × 1754");
     expect(screen.getByTestId("crop-area")).toHaveAttribute(
       "data-selected",
@@ -549,10 +571,38 @@ describe("the list of areas while it is empty", () => {
     ).toBeDisabled();
   });
 
-  it("is gone once there is an area", async () => {
-    await openNested();
+  it("stays visible above the list while pages remain unanalyzed, and disappears once all pages are analyzed", async () => {
+    const calls = await openNested();
     drawFromTo(overlay(), [300, 500], [400, 600]);
     await flush();
+
+    const button = screen.getByRole("button", { name: "全ページの候補を追加" });
+    fireEvent.click(button);
+    await flush();
+    expect(callsOf(calls, "start_detect_all")).toHaveLength(1);
+    expect(button).toBeDisabled();
+
+    // Even after a cancelled run, the button stays available while pages remain unanalyzed.
+    await emitJobFinished({
+      succeeded: 1,
+      failed: 0,
+      noPages: 0,
+      cancelled: true,
+      unprocessed: 3,
+    });
+    expect(
+      screen.getByRole("button", { name: "全ページの候補を追加" }),
+    ).toBeEnabled();
+
+    // Visit the remaining pages (pages 2, 3 and 4) so every page's layout is done.
+    const nav = screen.getByRole("navigation", { name: "ページ" });
+    for (const page of [2, 3, 4]) {
+      fireEvent.click(
+        within(nav).getByRole("button", { name: `ページ ${page}` }),
+      );
+      await flush();
+    }
+
     expect(
       screen.queryByRole("button", { name: "全ページの候補を追加" }),
     ).toBeNull();

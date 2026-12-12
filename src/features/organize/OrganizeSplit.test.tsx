@@ -81,15 +81,12 @@ describe("the choice of how to save", () => {
     expect(
       within(choice).getByRole("button", { name: "結合" }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByText("並び順に 1 つの PDF に結合します"),
-    ).toBeInTheDocument();
     expect(screen.queryByText("区切り")).not.toBeInTheDocument();
     expect(screen.queryByText("保存先フォルダ")).not.toBeInTheDocument();
     expect(breakButtons()).toEqual([]);
     expect(badges()).toEqual([]);
     expect(
-      screen.getByRole("button", { name: "PDF を保存" }),
+      screen.getByRole("button", { name: "PDFを保存" }),
     ).toBeInTheDocument();
   });
 
@@ -98,14 +95,11 @@ describe("the choice of how to save", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "分割" }));
 
-    expect(
-      screen.getByText("区切りごとに複数の PDF に分割します"),
-    ).toBeInTheDocument();
     expect(screen.getByText("区切り")).toBeInTheDocument();
     expect(
-      screen.getByText("ページの間を押して区切りを追加・解除できます"),
+      screen.getByText("ページの間をクリックして区切りを追加・解除できます"),
     ).toBeInTheDocument();
-    for (const name of ["1 ページごと", "元の PDF ごと"]) {
+    for (const name of ["1ページごと", "元のPDFごと"]) {
       expect(screen.getByRole("button", { name })).toBeEnabled();
     }
     expect(screen.getByText("保存先フォルダ")).toBeInTheDocument();
@@ -114,13 +108,13 @@ describe("the choice of how to save", () => {
       screen.getByRole("button", { name: "保存を開始" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "PDF を保存" }),
+      screen.queryByRole("button", { name: "PDFを保存" }),
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "結合" }));
     expect(screen.queryByText("保存先フォルダ")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "PDF を保存" }),
+      screen.getByRole("button", { name: "PDFを保存" }),
     ).toBeInTheDocument();
   });
 
@@ -143,7 +137,7 @@ describe("the choice of how to save", () => {
 
   it("forgets no break while the setting is one PDF", async () => {
     await openSplit();
-    fireEvent.click(settingsButton("1 ページごと"));
+    fireEvent.click(settingsButton("1ページごと"));
     fireEvent.click(settingsButton("結合"));
     fireEvent.click(settingsButton("分割"));
 
@@ -217,11 +211,11 @@ describe("the badges and the lines", () => {
 
     expect(cellOf(1, 3)).toHaveAttribute(
       "aria-label",
-      "book.pdf 3 ページ、2 番目の PDF の先頭",
+      "book.pdf 3ページ、2番目のPDFの先頭",
     );
     expect(cellOf(1, 1)).toHaveAttribute(
       "aria-label",
-      "book.pdf 1 ページ、1 番目の PDF の先頭",
+      "book.pdf 1ページ、1番目のPDFの先頭",
     );
   });
 });
@@ -237,9 +231,7 @@ describe("pressing between the pages", () => {
     expect(breakButton(3, 4)).toHaveAttribute("aria-pressed", "true");
     expect(badgeOf(cellOf(1, 4))).toBe("2");
     expect(
-      screen.getByText(
-        "8 ページを 2 個の PDF に分割して保存します（合計 約 8 MB）",
-      ),
+      screen.getByText("8ページを2件のPDFに分割して保存します（合計 約8 MB）"),
     ).toBeInTheDocument();
 
     fireEvent.click(breakButton(3, 4));
@@ -253,7 +245,7 @@ describe("pressing between the pages", () => {
     expect(breakButton(7, 8)).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "book の p.8 と scan.final の p.1 の間の区切り",
+        name: "bookのp.8とscan.finalのp.1の間の区切り",
       }),
     ).toBeInTheDocument();
   });
@@ -359,11 +351,11 @@ describe("the B key", () => {
 
   it("is listed among the keys", async () => {
     await openSplit();
-    fireEvent.click(screen.getByRole("button", { name: "キー操作の一覧" }));
+    fireEvent.click(screen.getByRole("button", { name: "キー操作" }));
 
     expect(
       screen.getByText(
-        "フォーカスのページの前の区切りを追加・解除（分割のとき）",
+        "フォーカス中のページの前の区切りを追加・解除（分割時）",
       ),
     ).toBeInTheDocument();
   });
@@ -376,12 +368,12 @@ describe("the shortcuts", () => {
     const clear = settingsButton("すべて解除");
     expect(clear).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "元の PDF ごと" }));
+    fireEvent.click(screen.getByRole("button", { name: "元のPDFごと" }));
     expect(badges().map((badge) => badge.textContent)).toEqual(["1", "2"]);
     expect(badgeOf(cellOf(2, 1))).toBe("2");
     expect(clear).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "1 ページごと" }));
+    fireEvent.click(screen.getByRole("button", { name: "1ページごと" }));
     expect(badges()).toHaveLength(6);
 
     fireEvent.click(clear);
@@ -393,7 +385,7 @@ describe("the shortcuts", () => {
     await openOrganizeTab({ settings: SPLIT_SETTINGS });
     await flush();
 
-    for (const name of ["1 ページごと", "元の PDF ごと", "すべて解除"]) {
+    for (const name of ["1ページごと", "元のPDFごと", "すべて解除"]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
   });
@@ -404,7 +396,7 @@ describe("a grid of ten thousand pages", () => {
 
   it("draws the badges, lines and places that press only for the cells in view", async () => {
     await openSplit([BIG]);
-    fireEvent.click(screen.getByRole("button", { name: "1 ページごと" }));
+    fireEvent.click(screen.getByRole("button", { name: "1ページごと" }));
 
     const drawn = COLUMNS * (ROWS_IN_VIEW + ORGANIZE_OVERSCAN_ROWS);
     expect(drawnCells()).toHaveLength(drawn);
@@ -439,7 +431,7 @@ describe("while a save runs", () => {
     click(cellOf(1, 5));
     key(cellOf(1, 5), "b");
     expect(breakLines()).toHaveLength(1);
-    expect(settingsButton("1 ページごと")).toBeDisabled();
+    expect(settingsButton("1ページごと")).toBeDisabled();
     expect(settingsButton("すべて解除")).toBeDisabled();
   });
 });

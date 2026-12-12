@@ -132,7 +132,7 @@ describe("the PDF format", () => {
       screen.queryByText("パスワードは保存するときに入力します"),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText("CMYK の画像は使えません"),
+      screen.queryByText("長期保存向けの形式です。CMYKの画像は使えません"),
     ).not.toBeInTheDocument();
 
     fireEvent.click(encryptButton());
@@ -141,14 +141,16 @@ describe("the PDF format", () => {
       screen.getByText("パスワードは保存するときに入力します"),
     ).toHaveClass("hint");
     expect(
-      screen.queryByText("CMYK の画像は使えません"),
+      screen.queryByText("長期保存向けの形式です。CMYKの画像は使えません"),
     ).not.toBeInTheDocument();
 
     // Choosing PDF/A takes the password off: the two are one choice.
     fireEvent.click(pdfAButton());
     expect(pdfAButton()).toHaveAttribute("aria-pressed", "true");
     expect(encryptButton()).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("CMYK の画像は使えません")).toHaveClass("hint");
+    expect(
+      screen.getByText("長期保存向けの形式です。CMYKの画像は使えません"),
+    ).toHaveClass("hint");
     expect(
       screen.queryByText("パスワードは保存するときに入力します"),
     ).not.toBeInTheDocument();
@@ -156,14 +158,14 @@ describe("the PDF format", () => {
     fireEvent.click(standardButton());
     expect(standardButton()).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.queryByText("CMYK の画像は使えません"),
+      screen.queryByText("長期保存向けの形式です。CMYKの画像は使えません"),
     ).not.toBeInTheDocument();
   });
 
   it("offers the three choices in one group", async () => {
     mockIpc([image(1, "a.png")]);
     await renderWithImages();
-    const group = screen.getByRole("group", { name: "PDF の形式" });
+    const group = screen.getByRole("group", { name: "PDFの形式" });
     expect(
       within(group)
         .getAllByRole("button")
@@ -194,7 +196,7 @@ describe("the footer's line", () => {
     mockIpc([image(1, "a.png"), image(2, "b.png", 2)]);
     await renderWithImages();
 
-    expect(screen.getByText("3 ページの PDF になります")).toBeInTheDocument();
+    expect(screen.getByText("3ページのPDFになります")).toBeInTheDocument();
     expect(screen.queryByText("パスワード付き")).not.toBeInTheDocument();
 
     fireEvent.click(encryptButton());
@@ -202,7 +204,7 @@ describe("the footer's line", () => {
     expect(mark.textContent).toContain("·");
     expect(mark.querySelector("svg")).not.toBeNull();
     // One element holds both, so the footer's gap does not come between them.
-    const preview = screen.getByText("3 ページの PDF になります");
+    const preview = screen.getByText("3ページのPDFになります");
     expect(preview).toHaveClass("hint");
     expect(mark.parentElement).toBe(preview);
     expect(
@@ -242,7 +244,7 @@ describe("the footer's line", () => {
     fireEvent.click(encryptButton());
     expect(screen.getByText("パスワード付き")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     fillDialog();
     fireEvent.click(screen.getByRole("button", { name: "保存先を選ぶ…" }));
 
@@ -258,7 +260,7 @@ describe("starting with a password", () => {
     await renderWithImages();
     fireEvent.click(encryptButton());
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     const dialog = await screen.findByRole("dialog", {
       name: "パスワードを付ける",
     });
@@ -286,15 +288,13 @@ describe("starting with a password", () => {
   it("asks for the password, then the folder, then converts one at a time", async () => {
     const calls = mockIpc([image(1, "a.png"), image(2, "b.png")]);
     await renderWithImages();
-    fireEvent.click(screen.getByRole("button", { name: "1 枚ずつ" }));
+    fireEvent.click(screen.getByRole("button", { name: "1枚ずつ別PDF" }));
     fireEvent.click(encryptButton());
 
     fireEvent.click(screen.getByRole("button", { name: "変換を開始" }));
     await screen.findByRole("dialog", { name: "パスワードを付ける" });
     expect(
-      screen.getByText(
-        "保存する 2 個の PDF すべてに、同じパスワードを付けます",
-      ),
+      screen.getByText("保存する2件のPDFすべてに、同じパスワードを付けます"),
     ).toBeInTheDocument();
     // No folder is chosen yet, and the dialog comes before that question.
     expect(calledCommands(calls)).not.toContain("pick_output_dir");
@@ -328,7 +328,7 @@ describe("starting with a password", () => {
     const calls = mockIpc([image(1, "a.png")]);
     await renderWithImages();
     fireEvent.click(encryptButton());
-    const action = screen.getByRole("button", { name: "PDF を保存" });
+    const action = screen.getByRole("button", { name: "PDFを保存" });
 
     fireEvent.click(action);
     await screen.findByRole("dialog");
@@ -353,7 +353,7 @@ describe("starting with a password", () => {
     mockIpc([image(1, "a.png")]);
     await renderWithImages();
     fireEvent.click(encryptButton());
-    const action = screen.getByRole("button", { name: "PDF を保存" });
+    const action = screen.getByRole("button", { name: "PDFを保存" });
 
     fireEvent.click(action);
     await screen.findByRole("dialog");
@@ -370,7 +370,7 @@ describe("starting with a password", () => {
     const calls = mockIpc([image(1, "a.png")]);
     await renderWithImages();
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         cmd: "save_merged_pdf",

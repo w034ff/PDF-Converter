@@ -93,7 +93,7 @@ describe("drawing an area", () => {
     await flush();
 
     expect(areaRows()).toHaveLength(1);
-    expect(rowText(areaRows()[0])).toContain("手で選んだ範囲");
+    expect(rowText(areaRows()[0])).toContain("手動範囲");
     expectBox(theArea(), [300, 300, 450, 380]);
     expect(theArea()).toHaveAttribute("data-selected", "true");
     expect(theArea()).toHaveAttribute("data-kind", "manual");
@@ -303,14 +303,14 @@ describe("moving an area", () => {
     await flush();
     expect(rowText(areaRows()[0])).toContain("写真");
     expect(rowText(areaRows()[0])).toContain("重なりあり");
-    expect(rowText(areaRows()[0])).toContain("元の画素 100 × 80");
+    expect(rowText(areaRows()[0])).toContain("元の画質 100 × 80");
 
     dragFromTo(theArea(), [200, 300], [220, 300]);
     await flush();
 
-    expect(rowText(areaRows()[0])).toContain("手で選んだ範囲");
+    expect(rowText(areaRows()[0])).toContain("手動範囲");
     expect(rowText(areaRows()[0])).not.toContain("重なりあり");
-    expect(rowText(areaRows()[0])).not.toContain("元の画素");
+    expect(rowText(areaRows()[0])).not.toContain("元の画質");
     expect(rowText(areaRows()[0])).toContain("150 dpi · 417 × 417");
   });
 
@@ -649,10 +649,12 @@ describe("the result of the last write", () => {
     openSettings();
     dragFromTo(theArea(), [100, 100], [120, 100]);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: "別の PDF を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "別のPDFを開く" }));
     await flush();
     expect(
-      screen.getByText("書き出していない範囲が 1 個あります"),
+      screen.getByText(
+        "書き出していない範囲が1件あります。このまま開くと破棄されます",
+      ),
     ).toBeInTheDocument();
   });
 });

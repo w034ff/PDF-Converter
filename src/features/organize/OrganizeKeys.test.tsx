@@ -253,7 +253,7 @@ describe("selecting with the keys", () => {
       await openOrganizeTab({ pdfs: [BOOK] });
       focusCell(1, 2);
       key(" ");
-      const button = screen.getByRole("button", { name: "右に回す" });
+      const button = screen.getByRole("button", { name: "右に回転" });
       button.focus();
       return button;
     }
@@ -298,7 +298,7 @@ describe("selecting with the keys", () => {
     it("leaves the keys alone with nothing selected", async () => {
       await openOrganizeTab({ pdfs: [BOOK] });
       const pages = drawnCells().length;
-      const hints = screen.getByRole("button", { name: "キー操作の一覧" });
+      const hints = screen.getByRole("button", { name: "キー操作" });
 
       expect(fireEvent.keyDown(hints, { key: "Delete" })).toBe(true);
       expect(drawnCells()).toHaveLength(pages);
@@ -311,7 +311,7 @@ describe("selecting with the keys", () => {
       expect(fireEvent.keyDown(chip, { key: "Delete" })).toBe(true);
       expect(selectedKeys()).toHaveLength(1);
 
-      const add = screen.getByRole("button", { name: "PDF を追加" });
+      const add = screen.getByRole("button", { name: "PDFを追加" });
       expect(fireEvent.keyDown(add, { key: "Delete" })).toBe(true);
       expect(selectedKeys()).toHaveLength(1);
     });
@@ -569,7 +569,7 @@ describe("the keys of the whole tab", () => {
   it("opens the same list from the button of the band", async () => {
     await openOrganizeTab({ pdfs: [BOOK] });
 
-    fireEvent.click(screen.getByRole("button", { name: "キー操作の一覧" }));
+    fireEvent.click(screen.getByRole("button", { name: "キー操作" }));
 
     expect(
       screen.getByRole("dialog", { name: "キー操作" }),
@@ -583,7 +583,7 @@ describe("the keys of the whole tab", () => {
     });
     focusCell(1, 2);
     key("Delete");
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await flush();
 
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });

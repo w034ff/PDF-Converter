@@ -15,6 +15,7 @@ import {
   added,
   brokenPdf,
   callsOf,
+  cellOf,
   drawnKeys,
   emitJobFinished,
   emitOrganizeDropped,
@@ -23,6 +24,7 @@ import {
   installFakeResizeObserver,
   openOrganizeTab,
   organizePdf,
+  pressCell,
   waitingPdf,
 } from "./organizeTestSupport";
 
@@ -71,7 +73,7 @@ describe("the organize tab: opening it", () => {
 
     expect(screen.getByTestId("drop-zone")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "PDF を追加" }),
+      screen.getByRole("button", { name: "PDFを追加" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "フォルダを追加" }),
@@ -83,11 +85,10 @@ describe("the organize tab: opening it", () => {
     expect(
       screen.getByRole("group", { name: "保存の方法" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/並び順に/)).toBeInTheDocument();
     expect(screen.queryByText("区切り")).not.toBeInTheDocument();
     expect(screen.queryByText("保存先フォルダ")).not.toBeInTheDocument();
-    expect(screen.getByText("PDF を追加してください")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "PDF を保存" })).toBeDisabled();
+    expect(screen.getByText("PDFを追加してください")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PDFを保存" })).toBeDisabled();
   });
 
   it("sends a drop to the list of the organize tab only while it is shown", async () => {
@@ -113,11 +114,11 @@ describe("adding PDFs", () => {
       screen.getByRole("list", { name: "PDF" }),
     ).getAllByRole("listitem");
     expect(chips.map((chip) => chip.textContent)).toEqual([
-      "annual-report.pdf3 ページ",
-      "contract.pdf2 ページ",
+      "annual-report.pdf3ページ",
+      "contract.pdf2ページ",
     ]);
     expect(drawnKeys()).toEqual(["1:1", "1:2", "1:3", "2:1", "2:2"]);
-    expect(screen.getByText("5 ページ")).toBeInTheDocument();
+    expect(screen.getByText("5ページ")).toBeInTheDocument();
     expect(screen.queryByTestId("drop-zone")).not.toBeInTheDocument();
   });
 
@@ -154,6 +155,27 @@ describe("adding PDFs", () => {
     expect(row.scrollLeft).toBe(70);
   });
 
+  it("scrolls the row to the new chips: the start for one that is not saved, else the end", async () => {
+    const batches = [
+      added([REPORT]),
+      added([organizePdf(5, "more.pdf", 1)]),
+      added([brokenPdf(6, "bad.pdf")]),
+    ];
+    await openOrganizeTab({
+      handlers: { add_organize_pdfs: () => batches.shift() ?? null },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
+    await flush();
+    const row = screen.getByRole("list", { name: /PDF/ });
+    Object.defineProperty(row, "scrollWidth", { value: 800 });
+
+    await addThroughMenu();
+    expect(row.scrollLeft).toBe(800);
+
+    await addThroughMenu();
+    expect(row.scrollLeft).toBe(0);
+  });
+
   it("marks a PDF that needed a password with a key, and counts the pages the PDF has", async () => {
     await openOrganizeTab({ pdfs: [REPORT, CONTRACT] });
 
@@ -164,7 +186,7 @@ describe("adding PDFs", () => {
     ).toBeInTheDocument();
     // The note under the settings tells that the passwords are not kept.
     expect(
-      screen.getByText("元の PDF のパスワードは引き継がれません"),
+      screen.getByText("元のPDFのパスワードは引き継がれません"),
     ).toBeInTheDocument();
   });
 
@@ -172,7 +194,7 @@ describe("adding PDFs", () => {
     await openOrganizeTab({ pdfs: [REPORT] });
 
     expect(
-      screen.queryByText(/元の PDF のパスワードは引き継がれません/),
+      screen.queryByText(/元のPDFのパスワードは引き継がれません/),
     ).not.toBeInTheDocument();
   });
 
@@ -199,7 +221,7 @@ describe("adding PDFs", () => {
   it("changes nothing when the dialog is cancelled", async () => {
     await openOrganizeTab({ handlers: { add_organize_pdfs: () => null } });
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を追加" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
     await flush();
 
     expect(screen.getByTestId("drop-zone")).toBeInTheDocument();
@@ -214,14 +236,31 @@ describe("adding PDFs", () => {
       },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を追加" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
     await flush();
 
     expect(
-      screen.getByText(
-        "追加されなかったファイル：非対応 2 件、フォルダ 1 件、重複 3 件",
-      ),
+      screen.getByText("（対象外：非対応 2件、フォルダ 1件、重複 3件）"),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the note of what was left out while the pages are edited", async () => {
+    await openOrganizeTab({
+      handlers: {
+        add_organize_pdfs: () =>
+          added([REPORT], { unsupported: 0, folders: 0, duplicates: 1 }),
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
+    await flush();
+    pressCell(cellOf(1, 1));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
+
+    expect(screen.getByText("（対象外：重複 1件）")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("status")).queryByRole("button"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a failure to add in a band that can be closed", async () => {
@@ -233,7 +272,7 @@ describe("adding PDFs", () => {
       },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を追加" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
     await flush();
 
     const band = screen.getByRole("alert");
@@ -255,13 +294,13 @@ describe("adding PDFs", () => {
         },
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "PDF を追加" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
     await flush();
-    expect(screen.getByText(/追加されなかった/)).toBeInTheDocument();
+    expect(screen.getByText(/対象外/)).toBeInTheDocument();
 
     await addThroughMenu();
 
-    expect(screen.queryByText(/追加されなかった/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/対象外/)).not.toBeInTheDocument();
   });
 });
 
@@ -270,7 +309,7 @@ describe("removing a PDF", () => {
     const calls = await openOrganizeTab({ pdfs: [REPORT, CONTRACT] });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "annual-report.pdf を外す" }),
+      screen.getByRole("button", { name: "annual-report.pdfを外す" }),
     );
     await flush();
 
@@ -292,7 +331,7 @@ describe("removing a PDF", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "annual-report.pdf を外す" }),
+      screen.getByRole("button", { name: "annual-report.pdfを外す" }),
     );
     await flush();
 
@@ -304,7 +343,7 @@ describe("removing a PDF", () => {
     await openOrganizeTab({ pdfs: [REPORT] });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "annual-report.pdf を外す" }),
+      screen.getByRole("button", { name: "annual-report.pdfを外す" }),
     );
     await flush();
 
@@ -327,7 +366,7 @@ describe("a PDF that waits for a password", () => {
     expect(drawnKeys()).toEqual(["1:1", "1:2", "1:3"]);
     expect(
       screen.getByText(
-        "3 ページを 1 つの PDF に結合します（約 3 MB）。1 個の PDF は含まれません",
+        "3ページを1つのPDFに結合します（約3 MB）。1件のPDFは含まれません",
       ),
     ).toBeInTheDocument();
   });
@@ -399,7 +438,7 @@ describe("a PDF that waits for a password", () => {
     const chips = screen.getAllByRole("listitem");
     expect(chips[0]).toHaveClass("is-waiting");
     expect(chips[2]).not.toHaveClass("is-waiting");
-    expect(chips[2]).toHaveTextContent("2 ページ");
+    expect(chips[2]).toHaveTextContent("2ページ");
     // The key stays on the PDFs that needed the password, and the note about them stays.
     expect(
       within(chips[2]).getByRole("img", { name: "パスワード付き" }),
@@ -412,7 +451,7 @@ describe("a PDF that waits for a password", () => {
       handlers: { save_organized_pdf: () => new Promise(() => {}) },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await flush();
 
     expect(
@@ -442,7 +481,7 @@ describe("a PDF that cannot be read", () => {
 
     expect(
       screen.getByText(
-        /3 ページを 1 つの PDF に結合します.*。2 個の PDF は含まれません/,
+        /3ページを1つのPDFに結合します.*。2件のPDFは含まれません/,
       ),
     ).toBeInTheDocument();
   });
@@ -452,7 +491,7 @@ describe("a PDF that cannot be read", () => {
       pdfs: [REPORT, brokenPdf(2, "broken.pdf")],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "broken.pdf を外す" }));
+    fireEvent.click(screen.getByRole("button", { name: "broken.pdfを外す" }));
     await flush();
 
     expect(callsOf(calls, "remove_organize_pdfs")[0].args).toEqual({
@@ -497,9 +536,7 @@ describe("dropping PDFs", () => {
       error: null,
     });
 
-    expect(
-      screen.getByText("追加されなかったファイル：重複 2 件"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("（対象外：重複 2件）")).toBeInTheDocument();
   });
 
   it("shows an error in a band", async () => {
@@ -538,12 +575,12 @@ describe("while converting", () => {
       pdfs: [REPORT],
       handlers: { save_organized_pdf: () => new Promise(() => {}) },
     });
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await flush();
 
-    expect(screen.getByRole("button", { name: "PDF を追加" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "PDFを追加" })).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "annual-report.pdf を外す" }),
+      screen.getByRole("button", { name: "annual-report.pdfを外す" }),
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "すべて外す" })).toBeDisabled();
     expect(

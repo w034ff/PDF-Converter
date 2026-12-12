@@ -130,7 +130,7 @@ export function mockOrganizeIpc(
 
 export interface OpenOptions {
   handlers?: Record<string, Handler>;
-  /** The PDFs the first "PDF を追加" brings; none leaves the tab empty. */
+  /** The PDFs the first "PDFを追加" brings; none leaves the tab empty. */
   pdfs?: OrganizePdf[];
   settings?: Settings;
   language?: "ja" | "en";
@@ -165,7 +165,7 @@ export async function openOrganizeTab(
   if (pdfs !== undefined) {
     fireEvent.click(
       screen.getByRole("button", {
-        name: language === "ja" ? "PDF を追加" : "Add PDFs",
+        name: language === "ja" ? "PDFを追加" : "Add PDFs",
       }),
     );
     await flush();
@@ -175,7 +175,7 @@ export async function openOrganizeTab(
 
 /** Adds PDFs through the menu of the tab that has some already. */
 export async function addThroughMenu() {
-  fireEvent.click(screen.getByRole("button", { name: "PDF を追加" }));
+  fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "ファイルを選ぶ" }));
   await flush();
 }
@@ -294,7 +294,7 @@ export function breakButton(
   return screen.getByRole("button", {
     name:
       language === "ja"
-        ? `p.${before} と p.${after} の間の区切り`
+        ? `p.${before}とp.${after}の間の区切り`
         : `Break between p.${before} and p.${after}`,
   });
 }

@@ -106,7 +106,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "1 ページの PDF になります",
+          "1ページのPDFになります",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe(
           "Will create a 1-page PDF",
@@ -124,7 +124,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "2 ページの PDF になります",
+          "2ページのPDFになります",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe(
           "Will create a 2-page PDF",
@@ -142,7 +142,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "2 ページの PDF になります",
+          "2ページのPDFになります",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe(
           "Will create a 2-page PDF",
@@ -160,7 +160,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "4 ページの PDF になります",
+          "4ページのPDFになります",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe(
           "Will create a 4-page PDF",
@@ -180,7 +180,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "1 個の PDF を保存します",
+          "1件のPDFを保存します",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe("Will save 1 PDF");
       });
@@ -196,7 +196,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "2 個の PDF を保存します",
+          "2件のPDFを保存します",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe("Will save 2 PDFs");
       });
@@ -212,7 +212,7 @@ describe("ImagesToPdfStatus", () => {
           outputDir: null,
         };
         expect(getImagesToPdfStatusText(state, ja)).toBe(
-          "1 個の PDF を保存します",
+          "1件のPDFを保存します",
         );
         expect(getImagesToPdfStatusText(state, en)).toBe("Will save 1 PDF");
       });
@@ -231,7 +231,7 @@ describe("ImagesToPdfStatus", () => {
         </AppStateProvider>,
       );
 
-      const span = screen.getByText("1 ページの PDF になります");
+      const span = screen.getByText("1ページのPDFになります");
       expect(span).toBeInTheDocument();
       expect(span).toHaveClass("hint");
     });

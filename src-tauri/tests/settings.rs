@@ -2,7 +2,7 @@
 //! T09, design §6.5, §6.7).
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use pdf_converter_lib::AppState;
@@ -948,7 +948,7 @@ fn the_state_gets_the_folders_that_exist_at_startup() {
     let settings = get_settings_internal(&state);
     assert_eq!(
         settings.images_to_pdf.output_dir.map(|d| d.dir_label),
-        Some("images-out".to_owned())
+        Some(dir_label(&temp.path().join("images-out")))
     );
     assert_eq!(settings.pdf_to_images.output_dir, None);
 }
@@ -989,13 +989,13 @@ fn get_settings_has_no_path() {
                 "orientation": "portrait",
                 "pdfA": true,
                 "encrypt": false,
-                "outputDir": { "dirLabel": "images-out" },
+                "outputDir": { "dirLabel": dir_label(&images_dir) },
             },
             "pdfToImages": {
                 "format": "jpeg",
                 "colorMode": "gray",
                 "dpi": 300,
-                "outputDir": { "dirLabel": "pdfs-out" },
+                "outputDir": { "dirLabel": dir_label(&pdfs_dir) },
             },
             "crop": {
                 "format": "webp",
@@ -1042,7 +1042,7 @@ fn a_picked_folder_goes_to_the_state_and_the_file() {
 
     let (label, persisted) = apply_picked_dir(&state, OutputKind::ImagesToPdf, images_dir.clone());
 
-    assert_eq!(label.dir_label, "for-pdfs");
+    assert_eq!(label.dir_label, dir_label(&images_dir));
     assert_eq!(persisted, Ok(()));
     assert_eq!(
         state.output_dirs.get(OutputKind::ImagesToPdf),
@@ -1055,7 +1055,7 @@ fn a_picked_folder_goes_to_the_state_and_the_file() {
 
     let (label, persisted) = apply_picked_dir(&state, OutputKind::PdfToImages, pdfs_dir.clone());
 
-    assert_eq!(label.dir_label, "for-images");
+    assert_eq!(label.dir_label, dir_label(&pdfs_dir));
     assert_eq!(persisted, Ok(()));
     assert_eq!(
         state.output_dirs.get(OutputKind::ImagesToPdf),
@@ -1127,7 +1127,7 @@ fn a_picked_folder_is_used_even_when_the_file_cannot_be_written() {
 
     fs::set_permissions(&config_dir, fs::Permissions::from_mode(0o700))
         .expect("making the settings folder writable again");
-    assert_eq!(label.dir_label, "picked");
+    assert_eq!(label.dir_label, dir_label(&picked));
     assert_eq!(
         persisted.expect_err("the write must fail").code,
         ErrorCode::WriteFailed
@@ -1141,7 +1141,7 @@ fn a_picked_folder_is_used_even_when_the_file_cannot_be_written() {
             .pdf_to_images
             .output_dir
             .map(|d| d.dir_label),
-        Some("picked".to_owned())
+        Some(dir_label(&picked))
     );
     assert_eq!(
         saved.expect_err("the write must fail").code,
@@ -1181,10 +1181,22 @@ fn a_folder_whose_name_is_not_unicode_is_used_but_not_remembered() {
 }
 
 #[test]
-fn the_label_is_the_name_of_the_folder() {
-    assert_eq!(dir_label(Path::new("/home/user/Documents/out")), "out");
-    assert_eq!(dir_label(Path::new("/home/user/Documents/out/")), "out");
+fn the_label_is_the_name_of_the_folder_and_its_parent() {
+    let expected = format!("Documents{MAIN_SEPARATOR}out");
+    assert_eq!(dir_label(Path::new("/home/user/Documents/out")), expected);
+    assert_eq!(dir_label(Path::new("/home/user/Documents/out/")), expected);
+    assert_eq!(dir_label(Path::new("/out")), "out");
     assert_eq!(dir_label(Path::new("/")), "/");
+}
+
+#[cfg(windows)]
+#[test]
+fn the_label_uses_backslashes_on_windows() {
+    assert_eq!(
+        dir_label(Path::new(r"C:\Users\me\Documents\out")),
+        r"Documents\out"
+    );
+    assert_eq!(dir_label(Path::new(r"C:\out")), "out");
 }
 
 #[test]
@@ -1529,7 +1541,7 @@ fn the_state_gets_the_crop_folder_if_it_exists_and_nothing_if_it_does_not() {
             .crop
             .output_dir
             .map(|d| d.dir_label),
-        Some("crop-out".to_owned())
+        Some(dir_label(&temp.path().join("crop-out")))
     );
 
     write_settings(
@@ -1557,7 +1569,7 @@ fn a_picked_crop_folder_goes_to_the_state_and_the_file_and_leaves_the_others() {
 
     let (label, persisted) = apply_picked_dir(&state, OutputKind::Crop, crop_dir.clone());
 
-    assert_eq!(label.dir_label, "for-crops");
+    assert_eq!(label.dir_label, dir_label(&crop_dir));
     assert_eq!(persisted, Ok(()));
     assert_eq!(
         state.output_dirs.get(OutputKind::Crop),
@@ -1788,7 +1800,7 @@ fn the_state_gets_the_organize_folder_if_it_exists_at_startup() {
     let settings = get_settings_internal(&state);
     assert_eq!(
         settings.organize.output_dir.map(|dir| dir.dir_label),
-        Some("organize-out".to_owned())
+        Some(dir_label(&temp.path().join("organize-out")))
     );
 
     // A folder that is gone is "not chosen".
@@ -1817,7 +1829,7 @@ fn get_settings_of_the_organize_part_has_the_options_and_a_label() {
 
     assert_eq!(
         json,
-        json!({ "output": "split", "encrypt": true, "outputDir": { "dirLabel": "organize-out" } })
+        json!({ "output": "split", "encrypt": true, "outputDir": { "dirLabel": dir_label(&out) } })
     );
 }
 
@@ -1833,7 +1845,7 @@ fn a_picked_organize_folder_goes_to_the_state_and_the_file_and_leaves_the_others
 
     let (label, persisted) = apply_picked_dir(&state, OutputKind::Organize, out.clone());
 
-    assert_eq!(label.dir_label, "organize-out");
+    assert_eq!(label.dir_label, dir_label(&out));
     assert_eq!(persisted, Ok(()));
     assert_eq!(
         state.output_dirs.get(OutputKind::Organize),

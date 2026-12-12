@@ -122,7 +122,7 @@ describe("the questions the photo areas bring", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     );
     await flush();
     // Answers arrive in the order of Rust's analysis, not of the pages.
@@ -149,7 +149,7 @@ describe("the questions the photo areas bring", () => {
     const calls = await openPdfInCropTab(ipc.handlers);
     fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     );
     await flush();
     await answerTogether([
@@ -183,7 +183,7 @@ describe("the questions the photo areas bring", () => {
     const calls = await openPdfInCropTab(ipc.handlers);
     fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     );
     await flush();
     await answer(2, [photoCandidate(0)]);
@@ -280,13 +280,13 @@ describe("the questions the photo areas bring", () => {
     await openPdfInCropTab(ipc.handlers);
     fireEvent.click(screen.getByRole("button", { name: "範囲を追加" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: "全ページの候補をすべて追加" }),
+      screen.getByRole("menuitem", { name: "全ページの候補を追加" }),
     );
     await flush();
     await answer(2, [photoCandidate(0)]);
-    expect(rowText(areaRows()[0])).not.toMatch(/元の画素/);
+    expect(rowText(areaRows()[0])).not.toMatch(/元の画質/);
 
     await releaseNext(ipc);
-    expect(rowText(areaRows()[0])).toContain("元の画素 100 × 80");
+    expect(rowText(areaRows()[0])).toContain("元の画質 100 × 80");
   });
 });

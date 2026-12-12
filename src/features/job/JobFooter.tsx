@@ -29,16 +29,25 @@ export interface JobFooterProps {
 }
 
 function runningText(t: Translations, job: JobState): string {
+  const isCropExport = job.kind === "crop";
+  const runningLabel = isCropExport ? t.crop.footer.exporting : t.job.running;
+  const itemTemplate = isCropExport
+    ? t.crop.footer.exportingItem
+    : t.job.runningItem;
+  const othersTemplate = isCropExport
+    ? t.crop.footer.exportingItemAndOthers
+    : t.job.runningItemAndOthers;
+
   const running = runningIds(job);
   const latest = running.at(-1);
   const name = job.targets.find((target) => target.id === latest)?.name;
   if (name === undefined) {
-    return t.job.running;
+    return runningLabel;
   }
   if (running.length === 1) {
-    return formatMessage(t.job.runningItem, { name });
+    return formatMessage(itemTemplate, { name });
   }
-  return formatMessage(t.job.runningItemAndOthers, {
+  return formatMessage(othersTemplate, {
     name,
     count: running.length - 1,
   });
@@ -51,8 +60,8 @@ function runningText(t: Translations, job: JobState): string {
 function organizeRunningText(t: Translations, job: JobState): string {
   const name = job.progress?.current;
   return name === null || name === undefined
-    ? t.job.running
-    : formatMessage(t.job.runningItem, { name });
+    ? t.organize.footer.saving
+    : formatMessage(t.organize.footer.savingItem, { name });
 }
 
 /** How the screen's last conversion ended, with its counts, in the outcome's color. */
@@ -101,7 +110,13 @@ export function JobFooter({ tab, idleStatus, action }: JobFooterProps) {
       <>
         {job.progress === null ? (
           <span className="hint">
-            {detecting ? t.crop.footer.detecting : t.job.running}
+            {detecting
+              ? t.crop.footer.detecting
+              : job.kind === "crop"
+                ? t.crop.footer.exporting
+                : job.kind === "organize"
+                  ? t.organize.footer.saving
+                  : t.job.running}
           </span>
         ) : (
           <ProgressBar

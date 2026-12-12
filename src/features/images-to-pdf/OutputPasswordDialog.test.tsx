@@ -69,7 +69,7 @@ function condition(label: string): HTMLElement {
   return item;
 }
 
-const CHARACTERS = "半角の英数字と記号";
+const CHARACTERS = "半角英数字・記号・スペース";
 const MATCH = "パスワードが一致";
 
 afterEach(() => {
@@ -100,7 +100,7 @@ describe("OutputPasswordDialog", () => {
     expect(heading.nextSibling).toBeNull();
     expect(
       screen.getByText(
-        "パスワードを忘れると、この PDF はだれも開けなくなります",
+        "パスワードを忘れると、このPDFは開けなくなります（復元できません）",
       ),
     ).toBeInTheDocument();
   });
@@ -108,26 +108,22 @@ describe("OutputPasswordDialog", () => {
   it("says that every PDF gets the same password for one at a time", () => {
     renderDialog({ mode: "each", count: 3 });
     expect(
-      screen.getByText(
-        "保存する 3 個の PDF すべてに、同じパスワードを付けます",
-      ),
+      screen.getByText("保存する3件のPDFすべてに、同じパスワードを付けます"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "パスワードを忘れると、これらの PDF はだれも開けなくなります",
+        "パスワードを忘れると、これらのPDFは開けなくなります（復元できません）",
       ),
     ).toBeInTheDocument();
     expect(primaryButton("始める")).toBeDisabled();
   });
 
-  it("speaks of one PDF for one at a time with a single PDF", () => {
+  it("omits the shared-password notice for a single PDF and uses the singular warning", () => {
     renderDialog({ mode: "each", count: 1 });
-    expect(
-      screen.getByText("保存する PDF にパスワードを付けます"),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/同じパスワード/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "パスワードを忘れると、この PDF はだれも開けなくなります",
+        "パスワードを忘れると、このPDFは開けなくなります（復元できません）",
       ),
     ).toBeInTheDocument();
   });
@@ -211,11 +207,11 @@ describe("OutputPasswordDialog", () => {
 
     fill("a".repeat(127));
     expect(primaryButton()).toBeEnabled();
-    expect(screen.queryByText("127 文字までです")).not.toBeInTheDocument();
+    expect(screen.queryByText("127文字までです")).not.toBeInTheDocument();
 
     fill("a".repeat(128));
     expect(primaryButton()).toBeDisabled();
-    const note = screen.getByText("127 文字までです");
+    const note = screen.getByText("127文字までです");
     expect(note).toHaveClass("error-text");
     expect(passwordField()).toHaveAttribute("aria-describedby", note.id);
     // The limit is not in the list, and what was pasted is not cut.
@@ -230,7 +226,7 @@ describe("OutputPasswordDialog", () => {
       " ",
     );
     expect(ids).toContain(condition(CHARACTERS).id);
-    expect(ids).toContain(screen.getByText("127 文字までです").id);
+    expect(ids).toContain(screen.getByText("127文字までです").id);
   });
 
   it("shows and hides both fields with the one button", () => {
@@ -322,9 +318,7 @@ describe("OutputPasswordDialog", () => {
   it("says it in English, with the singular for one PDF", () => {
     renderDialog({ mode: "each", count: 1, lang: "en-US" });
     const dialog = screen.getByRole("dialog", { name: "Set a password" });
-    expect(
-      within(dialog).getByText("The PDF will get this password."),
-    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/same password/)).not.toBeInTheDocument();
     expect(
       within(dialog).getByText(
         "If you forget the password, no one can open the PDF.",
@@ -333,7 +327,7 @@ describe("OutputPasswordDialog", () => {
     expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Enter it again")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("ASCII letters, numbers and symbols"),
+      within(dialog).getByText("ASCII letters, numbers, symbols and spaces"),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("Passwords match")).toBeInTheDocument();
     expect(

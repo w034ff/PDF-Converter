@@ -447,7 +447,7 @@ describe("while a conversion runs", () => {
       pdfs: [BOOK],
       handlers: { save_organized_pdf: () => new Promise(() => {}) },
     });
-    fireEvent.click(screen.getByRole("button", { name: "PDF を保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDFを保存" }));
     await flush();
 
     press(cellOf(1, 2));

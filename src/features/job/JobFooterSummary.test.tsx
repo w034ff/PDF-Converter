@@ -89,7 +89,7 @@ describe("JobFooter's summary", () => {
 
       // Total pages is 3 + 1 = 4, while succeeded items is 2.
       expect(
-        screen.getByText("変換が終わりました：4 ページの PDF を保存しました"),
+        screen.getByText("変換が終わりました：4ページのPDFを保存しました"),
       ).toBeInTheDocument();
     });
 
@@ -128,7 +128,7 @@ describe("JobFooter's summary", () => {
 
       expect(
         screen.getByText(
-          "変換が終わりました：4 ページの PDF を保存しました · 失敗 1 枚",
+          "変換が終わりました：4ページのPDFを保存しました · 失敗 1枚",
         ),
       ).toBeInTheDocument();
     });

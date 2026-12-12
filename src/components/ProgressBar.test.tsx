@@ -38,14 +38,12 @@ describe("ProgressBar", () => {
       <ProgressBar
         value={3}
         max={6}
-        statusText="変換中：page-04.png ほか 1 件"
+        statusText="変換中：page-04.png ほか1件"
         showCount={true}
       />,
     );
 
-    expect(
-      screen.getByText("変換中：page-04.png ほか 1 件"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("変換中：page-04.png ほか1件")).toBeInTheDocument();
     expect(screen.getByText("3 / 6")).toBeInTheDocument();
   });
 });

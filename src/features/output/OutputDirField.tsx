@@ -55,6 +55,7 @@ export function OutputDirField({
       <span
         className={value === null ? "hint" : "mono output-dir-field-name"}
         data-testid="output-dir-name"
+        title={value?.dirLabel}
       >
         {value === null ? t.outputDir.notChosen : value.dirLabel}
       </span>

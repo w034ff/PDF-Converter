@@ -92,7 +92,7 @@ describe("the button that writes", () => {
     await addWholePage();
     expect(exportButton()).toBeEnabled();
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "p.1 の手で選んだ範囲を書き出す" }),
+      screen.getByRole("checkbox", { name: "p.1の手動範囲を書き出す" }),
     );
     expect(exportButton()).toBeDisabled();
   });
@@ -149,12 +149,12 @@ describe("starting a write", () => {
   it("hands over the checked areas in the order of the list, with the settings", async () => {
     const calls = await withThreeAreas();
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "p.2 の手で選んだ範囲を書き出す" }),
+      screen.getByRole("checkbox", { name: "p.2の手動範囲を書き出す" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "WebP" }));
     fireEvent.click(screen.getByRole("button", { name: "グレースケール" }));
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     );
     await startExport();
 
@@ -185,8 +185,8 @@ describe("starting a write", () => {
 
     const [call] = callsOf(calls, "start_crop_export");
     expect(call.args.regions).toEqual([
-      { key: 1, page: 1, rectPt: [100, 200, 300, 400], imageIndex: 4 },
       { key: 2, page: 1, rectPt: [10, 10, 60, 60], imageIndex: null },
+      { key: 1, page: 1, rectPt: [100, 200, 300, 400], imageIndex: 4 },
     ]);
   });
 
@@ -287,7 +287,7 @@ describe("the rows while and after a write", () => {
     expect(statusOf(3)).toContain("未処理");
     const banner = screen.getByRole("status");
     expect(banner).toHaveTextContent(
-      "変換が終わりました：成功 1 件 · 失敗 1 件 · 未処理 1 件",
+      "書き出しが終わりました：成功 1件 · 失敗 1件 · 未処理 1件",
     );
     expect(banner).toHaveClass("error-text");
   });
@@ -305,7 +305,7 @@ describe("the rows while and after a write", () => {
     expect(within(side).queryByRole("status")).toBeNull();
     const summary = screen.getByRole("status");
     expect(summary.closest("footer")).not.toBeNull();
-    expect(summary).toHaveTextContent("変換が終わりました：成功 3 件");
+    expect(summary).toHaveTextContent("書き出しが終わりました：成功 3件");
     expect(summary).toHaveClass("success-text");
   });
 
@@ -323,7 +323,7 @@ describe("the rows while and after a write", () => {
     expect(statusOf(2)).toContain("キャンセル");
     expect(statusOf(3)).toContain("未処理");
     expect(screen.getByRole("status")).toHaveTextContent(
-      "キャンセルしました：成功 1 件 · 未処理 1 件",
+      "キャンセルしました：成功 1件 · 未処理 1件",
     );
   });
 
@@ -340,7 +340,7 @@ describe("the rows while and after a write", () => {
       cancelled: false,
     });
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "p.1 の手で選んだ範囲を書き出す" }),
+      screen.getByRole("checkbox", { name: "p.1の手動範囲を書き出す" }),
     );
 
     expect(screen.queryByRole("status")).toBeNull();
@@ -360,7 +360,7 @@ describe("the rows while and after a write", () => {
       cancelled: true,
     });
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "p.1 の手で選んだ範囲を書き出す" }),
+      screen.getByRole("checkbox", { name: "p.1の手動範囲を書き出す" }),
     );
     await startExport();
 
@@ -410,10 +410,10 @@ describe("what a running conversion locks", () => {
     fireEvent.click(screen.getByTestId("crop-candidate"));
     expect(areaRows()).toHaveLength(rows);
     expect(
-      screen.getByRole("checkbox", { name: "p.1 の手で選んだ範囲を書き出す" }),
+      screen.getByRole("checkbox", { name: "p.1の手動範囲を書き出す" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を削除" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を削除" }),
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "範囲を追加" })).toBeDisabled();
   });
@@ -426,10 +426,10 @@ describe("what a running conversion locks", () => {
       screen.getByRole("checkbox", { name: "写真は元の画質で書き出す" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("checkbox", { name: "写真だけを書き出す" }),
+      screen.getByRole("checkbox", { name: "写真に重なった文字や枠を除く" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "別の PDF を開く" }),
+      screen.getByRole("button", { name: "別のPDFを開く" }),
     ).toBeDisabled();
   });
 
@@ -438,9 +438,7 @@ describe("what a running conversion locks", () => {
     expect(screen.getByRole("button", { name: "ページ 2" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "ページ 2" }));
     expectPageShown(2, 4);
-    fireEvent.click(
-      screen.getByRole("button", { name: "ページ 1、範囲 1 個" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "ページ 1、範囲 1件" }));
 
     expect(screen.getByRole("button", { name: "拡大" })).toBeEnabled();
     expect(viewMenuButton()).toBeEnabled();
@@ -459,7 +457,7 @@ describe("what a running conversion locks", () => {
     pickPage(3);
     await flush();
     fireEvent.click(
-      screen.getByRole("button", { name: "p.1 の手で選んだ範囲を表示" }),
+      screen.getByRole("button", { name: "p.1の手動範囲を表示" }),
     );
     expectPageShown(1, 4);
   });
@@ -482,9 +480,7 @@ describe("what a running conversion locks", () => {
       cancelled: false,
     });
     expect(screen.getByRole("button", { name: "範囲を追加" })).toBeEnabled();
-    expect(
-      screen.getByRole("button", { name: "別の PDF を開く" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "別のPDFを開く" })).toBeEnabled();
     expect(screen.getByLabelText("解像度")).toBeEnabled();
   });
 });

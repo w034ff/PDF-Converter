@@ -18,11 +18,20 @@
 }
 
 .notice-display.is-info {
-  border-color: var(--color-info);
+  gap: 8px;
+  padding: 8px 12px;
+  border-color: var(--color-border);
+  border-left: 3px solid var(--color-info);
 }
 
 .notice-display.is-info .notice-display-icon {
   stroke: var(--color-info);
+}
+
+.notice-display.is-info .notice-display-message {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
 .notice-display-body {
@@ -40,4 +49,15 @@
 
 .notice-display-action {
   margin-left: auto;
+}
+
+/* Matches ErrorDisplay's dismiss control: no border or ground until hover. */
+.icon-btn.notice-display-dismiss {
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+}
+
+.icon-btn.notice-display-dismiss:hover:not(:disabled) {
+  background: var(--color-bg-hover);
 }

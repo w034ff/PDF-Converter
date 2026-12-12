@@ -26,14 +26,12 @@ describe("formatJobSummary", () => {
           failed: 2,
           noPages: 1,
         }),
-      ).toBe(
-        "変換が終わりました：成功 3 件 · 失敗 2 件 · 対象のページなし 1 件",
-      );
+      ).toBe("変換が終わりました：成功 3件 · 失敗 2件 · 対象ページなし 1件");
     });
 
     it("does not list zero successes", () => {
       expect(formatJobSummary(ja, { ...NOTHING, failed: 1 })).toBe(
-        "変換が終わりました：失敗 1 件",
+        "変換が終わりました：失敗 1件",
       );
       expect(
         formatJobSummary(
@@ -41,7 +39,7 @@ describe("formatJobSummary", () => {
           { ...NOTHING, failed: 2 },
           { kind: "items", partial: 2 },
         ),
-      ).toBe("変換が終わりました：一部失敗 2 件");
+      ).toBe("変換が終わりました：一部失敗 2件");
     });
 
     it("lists partly failed PDFs on their own instead of as failures", () => {
@@ -51,7 +49,7 @@ describe("formatJobSummary", () => {
           { ...NOTHING, succeeded: 1, failed: 3 },
           { kind: "items", partial: 1 },
         ),
-      ).toBe("変換が終わりました：成功 1 件 · 失敗 2 件 · 一部失敗 1 件");
+      ).toBe("変換が終わりました：成功 1件 · 失敗 2件 · 一部失敗 1件");
     });
 
     it("says a cancelled job was cancelled and counts what was left", () => {
@@ -68,7 +66,7 @@ describe("formatJobSummary", () => {
     it("does not list zero successes of a cancelled job either", () => {
       expect(
         formatJobSummary(ja, { ...NOTHING, unprocessed: 3, cancelled: true }),
-      ).toBe("キャンセルしました：未処理 3 件");
+      ).toBe("キャンセルしました：未処理 3件");
     });
   });
 
@@ -78,13 +76,13 @@ describe("formatJobSummary", () => {
 
     it("says how many pages were saved", () => {
       expect(formatJobSummary(ja, NOTHING, pages(3, 0, 0))).toBe(
-        "変換が終わりました：3 ページ保存しました",
+        "変換が終わりました：3ページ保存しました",
       );
     });
 
     it("adds the pages that failed", () => {
       expect(formatJobSummary(ja, NOTHING, pages(2, 1, 0))).toBe(
-        "変換が終わりました：2 ページ保存しました · 失敗 1 ページ",
+        "変換が終わりました：2ページ保存しました · 失敗 1ページ",
       );
     });
 
@@ -95,15 +93,15 @@ describe("formatJobSummary", () => {
           { ...NOTHING, cancelled: true },
           pages(18, 0, 182),
         ),
-      ).toBe("キャンセルしました：18 ページ保存しました · 未処理 182 ページ");
+      ).toBe("キャンセルしました：18ページ保存しました · 未処理 182ページ");
       expect(formatJobSummary(ja, NOTHING, pages(5, 1, 94))).toBe(
-        "変換が終わりました：5 ページ保存しました · 失敗 1 ページ · 未処理 94 ページ",
+        "変換が終わりました：5ページ保存しました · 失敗 1ページ · 未処理 94ページ",
       );
     });
 
     it("lists only the failure when no page was saved", () => {
       expect(formatJobSummary(ja, NOTHING, pages(0, 3, 0))).toBe(
-        "変換が終わりました：失敗 3 ページ",
+        "変換が終わりました：失敗 3ページ",
       );
     });
 
@@ -125,7 +123,7 @@ describe("formatJobSummary", () => {
           { ...NOTHING, succeeded: 10 },
           { kind: "mergedPdf", pages: 10, failedImages: 0 },
         ),
-      ).toBe("変換が終わりました：10 ページの PDF を保存しました");
+      ).toBe("変換が終わりました：10ページのPDFを保存しました");
     });
 
     it("adds the images that failed", () => {
@@ -135,7 +133,7 @@ describe("formatJobSummary", () => {
           { ...NOTHING, succeeded: 10, failed: 1 },
           { kind: "mergedPdf", pages: 10, failedImages: 1 },
         ),
-      ).toBe("変換が終わりました：10 ページの PDF を保存しました · 失敗 1 枚");
+      ).toBe("変換が終わりました：10ページのPDFを保存しました · 失敗 1枚");
     });
 
     it("reads in English, with one page too", () => {
@@ -162,7 +160,7 @@ describe("formatJobSummary", () => {
     it("says no PDF was saved, with no counts", () => {
       expect(
         formatJobSummary(ja, CANCELLED, { kind: "mergedPdfNotSaved" }),
-      ).toBe("キャンセルしました：PDF は保存していません");
+      ).toBe("キャンセルしました：PDFは保存していません");
     });
 
     it("reads in English", () => {
@@ -250,7 +248,7 @@ describe("formatJobSummary for all pages' candidates", () => {
         { ...NOTHING, succeeded: 7, failed: 1 },
         detectAll(8, 1),
       ),
-    ).toBe("全ページの候補を探しました：範囲を 8 個追加 · 失敗 1 ページ");
+    ).toBe("全ページの候補を探しました：範囲を8件追加 · 失敗 1ページ");
   });
 
   it("counts the pages not reached when it was cancelled", () => {
@@ -260,7 +258,7 @@ describe("formatJobSummary for all pages' candidates", () => {
         { ...NOTHING, succeeded: 2, unprocessed: 40, cancelled: true },
         detectAll(3, 0, 40),
       ),
-    ).toBe("キャンセルしました：範囲を 3 個追加 · 未処理 40 ページ");
+    ).toBe("キャンセルしました：範囲を3件追加 · 未処理 40ページ");
   });
 
   it("says no area was added, and leaves out a count of zero", () => {
@@ -269,7 +267,7 @@ describe("formatJobSummary for all pages' candidates", () => {
     ).toBe("全ページの候補を探しました：追加した範囲はありません");
     expect(
       formatJobSummary(ja, { ...NOTHING, cancelled: true }, detectAll(0, 0, 5)),
-    ).toBe("キャンセルしました：追加した範囲はありません · 未処理 5 ページ");
+    ).toBe("キャンセルしました：追加した範囲はありません · 未処理 5ページ");
   });
 
   it("says the counts in the singular and the plural in English", () => {
@@ -357,7 +355,7 @@ describe("the summary of the organize tab's save in parts", () => {
 
     expect(shape).toEqual({ kind: "organizedParts", saved: 3 });
     expect(formatJobSummary(ja, finished, shape)).toBe(
-      "3 個の PDF を保存しました",
+      "3件のPDFを保存しました",
     );
     expect(formatJobSummary(en, finished, shape)).toBe("Saved 3 PDFs");
     expect(
@@ -387,7 +385,7 @@ describe("the summary of the organize tab's save in parts", () => {
       firstFailure: { part: 2, name: null },
     });
     expect(formatJobSummary(ja, finished, shape)).toMatch(
-      /^変換が終わりました：成功 1 件 · 失敗 2 件（2 番目の PDF：.+）$/,
+      /^変換が終わりました：成功 1件 · 失敗 2件（2番目のPDF：.+）$/,
     );
     expect(
       formatJobSummary(
@@ -410,7 +408,7 @@ describe("the summary of the organize tab's save in parts", () => {
           "ja",
         ),
       ),
-    ).toMatch(/（3 番目の PDF：book\.pdf：.+）$/);
+    ).toMatch(/（3番目のPDF：book\.pdf：.+）$/);
     expect(formatJobSummary(en, finished, shape)).toMatch(
       /^Conversion finished: 1 succeeded · 2 failed \(PDF 2: .+\)$/,
     );
@@ -427,7 +425,7 @@ describe("the summary of the organize tab's save in parts", () => {
 
     expect(shape).toEqual({ kind: "items", partial: 0 });
     expect(formatJobSummary(ja, finished, shape)).toBe(
-      "キャンセルしました：成功 1 件 · 未処理 2 件",
+      "キャンセルしました：成功 1件 · 未処理 2件",
     );
   });
 

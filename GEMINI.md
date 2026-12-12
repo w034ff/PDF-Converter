@@ -9,6 +9,8 @@ Rules for the implementer of this repository. Read this file and the documents b
 
 ## Workflow
 
+- Never edit or commit directly on `main` (even for ad-hoc or interactive requests outside `docs/work-plan.md`). Always check the current branch and create or switch to a dedicated working branch before modifying any files.
+- This repository is worked on jointly with other agents (such as Claude). Before starting, check `git status` and `git branch` — never overwrite, discard, reset, rebase, or delete another agent's branch, stashes, or uncommitted changes.
 - Work on exactly one task from `docs/work-plan.md` at a time, on a branch named `task/<ID>-<short-name>`.
 - Stay inside the task. Do not refactor unrelated code, update unrelated dependencies, or add features that the task does not ask for.
 - Do not edit `docs/requirements.md`, `docs/design.md` or `docs/design/`.

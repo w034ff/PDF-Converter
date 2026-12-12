@@ -133,9 +133,6 @@ export function CropExportSettings() {
               />
               {t.crop.settings.photoOnly}
             </label>
-            <span className="hint crop-settings-hint">
-              {t.crop.settings.photoOnlyHint}
-            </span>
           </div>
           <OutputDirField
             kind="crop"

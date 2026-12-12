@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CloseIcon, LockIcon } from "../../components";
 import {
   formatIpcError,
@@ -26,6 +27,9 @@ export interface OrganizePdfChipsProps {
  * to enter it, and one that cannot be read is red with the reason as its title.
  * Those two come first, in the order they were added: they are not saved until
  * dealt with, and at the end of the row they would be out of view.
+ *
+ * Adding PDFs scrolls the row to where the new chips are: to the start when
+ * one of them is not saved, otherwise to the end.
  */
 export function OrganizePdfChips({
   onRemove,
@@ -38,9 +42,25 @@ export function OrganizePdfChips({
     ...organize.pdfs.filter((pdf) => pdf.error !== null),
     ...organize.pdfs.filter((pdf) => pdf.error === null),
   ];
+  const listRef = useRef<HTMLDivElement>(null);
+  const shownIdsRef = useRef(new Set(organize.pdfs.map((pdf) => pdf.id)));
+
+  useEffect(() => {
+    const shown = shownIdsRef.current;
+    const added = organize.pdfs.filter((pdf) => !shown.has(pdf.id));
+    shownIdsRef.current = new Set(organize.pdfs.map((pdf) => pdf.id));
+    const row = listRef.current;
+    if (added.length === 0 || row === null) {
+      return;
+    }
+    row.scrollLeft = added.some((pdf) => pdf.error !== null)
+      ? 0
+      : row.scrollWidth;
+  }, [organize.pdfs]);
 
   return (
     <div
+      ref={listRef}
       role="list"
       aria-label={t.pdfListAria}
       className="organize-chips"

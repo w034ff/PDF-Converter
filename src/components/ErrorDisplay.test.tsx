@@ -17,12 +17,12 @@ describe("ErrorDisplay", () => {
     render(
       <ErrorDisplay
         message="画像が大きすぎます"
-        detail="上限 80,000,000 ピクセル"
+        detail="上限 80,000,000ピクセル"
       />,
     );
 
     expect(screen.getByText("画像が大きすぎます")).toBeInTheDocument();
-    expect(screen.getByText("上限 80,000,000 ピクセル")).toBeInTheDocument();
+    expect(screen.getByText("上限 80,000,000ピクセル")).toBeInTheDocument();
   });
 
   it("calls onDismiss when dismiss button is clicked", () => {

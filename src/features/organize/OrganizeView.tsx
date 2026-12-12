@@ -22,7 +22,7 @@ import {
 } from "../../state";
 import { OutputDirError } from "../output";
 import { PasswordDialog } from "../pdf-to-images/PasswordDialog";
-import { formatSkippedDetails } from "../shared/skipped";
+import { formatSkippedDetails, formatSkippedSummary } from "../shared/skipped";
 import { KeyHintsDialog } from "../shortcuts/KeyHintsDialog";
 import { OrganizeBand } from "./OrganizeBand";
 import { OrganizeClearDialog } from "./OrganizeClearDialog";
@@ -112,33 +112,45 @@ export function OrganizeView() {
     skippedDetails === null
       ? null
       : formatMessage(t.organize.skippedNotice, { details: skippedDetails });
-  const bands = (
-    <>
-      {notice?.error != null && (
-        <ErrorDisplay
-          message={formatIpcError(notice.error, language.language)}
-          onDismiss={() =>
-            dispatch({
-              type: "ORGANIZE_NOTICE",
-              notice:
-                notice.skipped === null
-                  ? null
-                  : { skipped: notice.skipped, error: null },
-            })
-          }
-          dismissLabel={t.errors.dismiss}
-        />
-      )}
-      {skippedText !== null && (
-        <NoticeDisplay message={skippedText} icon="info" />
-      )}
-    </>
+  const skippedSummary = formatSkippedSummary(t, notice?.skipped ?? null);
+  const dismissSkipped = () => {
+    if (notice === null) {
+      return;
+    }
+    dispatch({
+      type: "ORGANIZE_NOTICE",
+      notice:
+        notice.error === null ? null : { skipped: null, error: notice.error },
+    });
+  };
+  const errorBand = notice?.error != null && (
+    <ErrorDisplay
+      message={formatIpcError(notice.error, language.language)}
+      onDismiss={() =>
+        dispatch({
+          type: "ORGANIZE_NOTICE",
+          notice:
+            notice.skipped === null
+              ? null
+              : { skipped: notice.skipped, error: null },
+        })
+      }
+      dismissLabel={t.errors.dismiss}
+    />
   );
 
   if (organize.pdfs.length === 0) {
     return (
       <div className="organize-view">
-        {bands}
+        {errorBand}
+        {skippedText !== null && notice !== null && (
+          <NoticeDisplay
+            message={skippedText}
+            icon="info"
+            onDismiss={dismissSkipped}
+            dismissLabel={t.errors.dismiss}
+          />
+        )}
         <DropZone
           title={t.organize.dropZone.title}
           description={t.organize.dropZone.description}
@@ -167,6 +179,17 @@ export function OrganizeView() {
         ref={hintsButtonRef}
         onShowKeyHints={openHints}
         onDelete={() => gridRef.current?.focusAfterDeleting()}
+        skippedSummary={
+          skippedSummary !== null && (
+            <span
+              role="status"
+              className="hint organize-band-skipped"
+              title={skippedSummary}
+            >
+              {skippedSummary}
+            </span>
+          )
+        }
         actions={
           <>
             <MenuButton
@@ -203,7 +226,7 @@ export function OrganizeView() {
         }
       />
       {/* Under the controls, so that a notice does not move them just as they are used. */}
-      {bands}
+      {errorBand}
       <OutputDirError tab="organize" />
       {organize.pages.length === 0 ? (
         <div className="organize-grid-empty">

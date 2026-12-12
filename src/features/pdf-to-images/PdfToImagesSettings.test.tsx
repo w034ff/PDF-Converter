@@ -157,7 +157,8 @@ describe("PdfToImagesSettings", () => {
 
   it("shows thumbnail pick hint only when exactly one error-free PDF is in the list", () => {
     mockCommands(() => undefined);
-    const hintText = "サムネイルを押してもページを選べます（Shift で範囲）";
+    const hintText =
+      "サムネイルをクリックしてもページを選べます（Shiftで範囲選択）";
 
     // 0 PDFs: no hint
     const { unmount } = renderSettings((state) => {
@@ -231,9 +232,7 @@ describe("PdfToImagesSettings", () => {
     fireEvent.change(input, { target: { value: "1-3, 5" } });
 
     await waitFor(() => {
-      expect(
-        screen.getByText("4 ページを PNG で保存します"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("4ページをPNGで保存します")).toBeInTheDocument();
     });
 
     const checkCall = calls.find((c) => c.cmd === "check_page_range");
@@ -279,7 +278,7 @@ describe("PdfToImagesSettings", () => {
       });
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(
-        "ページの範囲の書き方が正しくありません（1-）",
+        "ページ範囲の指定が正しくありません（1-）",
       );
       expect(alert).toHaveClass("error-text");
     });
@@ -329,13 +328,11 @@ describe("PdfToImagesSettings", () => {
       target: { value: "1-4" },
     });
     await waitFor(() => {
-      expect(
-        screen.getByText("4 ページを PNG で保存します"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("4ページをPNGで保存します")).toBeInTheDocument();
     });
     const panel = container.querySelector(".pdf-settings");
     expect(panel).not.toBeNull();
-    expect(panel).not.toHaveTextContent("4 ページ");
+    expect(panel).not.toHaveTextContent("4ページ");
   });
 
   it("shows error when range format is invalid", async () => {
@@ -360,7 +357,7 @@ describe("PdfToImagesSettings", () => {
     await waitFor(() => {
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(
-        "ページの範囲の書き方が正しくありません（abc）",
+        "ページ範囲の指定が正しくありません（abc）",
       );
     });
   });
@@ -421,7 +418,7 @@ describe("PdfToImagesSettings", () => {
       });
     });
 
-    expect(screen.getByText("2 ページを PNG で保存します")).toBeInTheDocument();
+    expect(screen.getByText("2ページをPNGで保存します")).toBeInTheDocument();
 
     // Slow one resolves later with 10 pages
     await act(async () => {
@@ -433,9 +430,9 @@ describe("PdfToImagesSettings", () => {
     });
 
     // It should STILL be 2 pages, not 10!
-    expect(screen.getByText("2 ページを PNG で保存します")).toBeInTheDocument();
+    expect(screen.getByText("2ページをPNGで保存します")).toBeInTheDocument();
     expect(
-      screen.queryByText("10 ページを PNG で保存します"),
+      screen.queryByText("10ページをPNGで保存します"),
     ).not.toBeInTheDocument();
   });
 
@@ -448,7 +445,7 @@ describe("PdfToImagesSettings", () => {
 
     // 595.28 pt x 841.89 pt at 150 dpi is A4 -> 1240 x 1754 px
     expect(
-      screen.getByText("A4 の 1 ページ → 1240 × 1754 px"),
+      screen.getByText("A4の1ページ → 1240 × 1754 px"),
     ).toBeInTheDocument();
 
     // Changing DPI to 300 updates pixel dimension
@@ -456,7 +453,7 @@ describe("PdfToImagesSettings", () => {
     fireEvent.change(dpiSelect, { target: { value: "300" } });
 
     expect(
-      screen.getByText("A4 の 1 ページ → 2480 × 3508 px"),
+      screen.getByText("A4の1ページ → 2480 × 3508 px"),
     ).toBeInTheDocument();
   });
 
@@ -466,7 +463,7 @@ describe("PdfToImagesSettings", () => {
       state.pdfToImages.items = [samplePdf1, samplePdf2];
     });
 
-    expect(screen.queryByText(/の 1 ページ →/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/の 1ページ →/)).not.toBeInTheDocument();
   });
 
   it("names the resolutions by their number and includes Custom", () => {
@@ -603,7 +600,7 @@ describe("PdfToImagesSettings", () => {
       vi.advanceTimersByTime(FIELD_ERROR_REVEAL_DELAY_MS);
     });
     expect(
-      screen.getByText("36〜1000 の整数を入れてください"),
+      screen.getByText("36〜1000の整数を入力してください"),
     ).toBeInTheDocument();
 
     // Type valid value -> error disappears immediately
@@ -615,7 +612,7 @@ describe("PdfToImagesSettings", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.blur(customInput);
     expect(
-      screen.getByText("36〜1000 の整数を入れてください"),
+      screen.getByText("36〜1000の整数を入力してください"),
     ).toBeInTheDocument();
 
     // Switch back to choice (72) -> custom input and error disappear

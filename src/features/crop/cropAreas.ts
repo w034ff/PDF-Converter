@@ -196,23 +196,105 @@ export function exportSizeText(t: Translations, size: ExportSize): string {
   );
 }
 
-/** The areas in the order the list shows them: by page, and by `key` within a page. */
+/** Minimum vertical overlap ratio with the row's first area to share a row (matches `is_same_row` in `crates/core/src/region.rs`). */
+const SAME_ROW_OVERLAP_RATIO = 0.5;
+
+function isSameRow(first: RectPt, rect: RectPt): boolean {
+  const overlap = Math.min(first[3], rect[3]) - Math.max(first[1], rect[1]);
+  const shorter = Math.min(first[3] - first[1], rect[3] - rect[1]);
+  return overlap >= shorter * SAME_ROW_OVERLAP_RATIO;
+}
+
+/**
+ * Orders areas of a single page in export position order (design §6.4):
+ * rows from top to bottom, left to right within each row, matching
+ * `position_order` in `crates/core/src/region.rs`. Areas with the same top or
+ * left edge keep the order they were given in, as the Rust sort does.
+ */
+export function areasInPositionOrder(areas: readonly CropArea[]): CropArea[] {
+  const byTop = [...areas].sort((a, b) => a.rectPt[1] - b.rectPt[1]);
+  const rows: CropArea[][] = [];
+  for (const area of byTop) {
+    const last = rows.at(-1);
+    if (last !== undefined && isSameRow(last[0].rectPt, area.rectPt)) {
+      last.push(area);
+    } else {
+      rows.push([area]);
+    }
+  }
+  return rows.flatMap((row) => row.sort((a, b) => a.rectPt[0] - b.rectPt[0]));
+}
+
+/**
+ * Maps each checked area's `key` on a page to its 1-based export number, the
+ * `_1`, `_2`, ... of its file name. `pageAreas` are the page's areas in list
+ * order, as the export receives them.
+ *
+ * Rows are formed from the checked areas alone, as the export forms them: an
+ * unchecked area could otherwise start a row and pull areas into it that the
+ * export puts in separate rows.
+ */
+export function pageExportNumbers(
+  pageAreas: readonly CropArea[],
+): Map<number, number> {
+  const checked = pageAreas.filter((area) => area.checked);
+  return new Map(
+    areasInPositionOrder(checked).map((area, index) => [area.key, index + 1]),
+  );
+}
+
+/**
+ * The areas of one page in the order the list shows them (design §10.1): the
+ * checked areas in export order, so that their numbers go up the list, and
+ * each unchecked area where it would go if it were checked, between the
+ * numbers it would sit between.
+ *
+ * Areas level with each other keep the order they were added in.
+ */
+function pageListOrder(pageAreas: readonly CropArea[]): CropArea[] {
+  const byKey = [...pageAreas].sort((a, b) => a.key - b.key);
+  const checked = areasInPositionOrder(byKey.filter((area) => area.checked));
+  // before[i]: the unchecked areas that go just before checked[i]; the last
+  // slot is for those after every checked area.
+  const before: CropArea[][] = Array.from(
+    { length: checked.length + 1 },
+    () => [],
+  );
+  for (const area of areasInPositionOrder(
+    byKey.filter((other) => !other.checked),
+  )) {
+    const withIt = areasInPositionOrder(
+      byKey.filter((other) => other.checked || other === area),
+    );
+    before[withIt.indexOf(area)].push(area);
+  }
+  return before.flatMap((slot, index) =>
+    index < checked.length ? [...slot, checked[index]] : slot,
+  );
+}
+
+/** The areas in the order the list shows them: by page, and `pageListOrder` within a page. */
 export function areasInListOrder(areas: readonly CropArea[]): CropArea[] {
-  return [...areas].sort((a, b) => a.page - b.page || a.key - b.key);
+  return areasByPage(areas).flatMap((group) => group.areas);
 }
 
 /** The areas in list order, split by page; pages without areas are left out. */
 export function areasByPage(
   areas: readonly CropArea[],
 ): { page: number; areas: CropArea[] }[] {
-  const groups: { page: number; areas: CropArea[] }[] = [];
-  for (const area of areasInListOrder(areas)) {
-    const last = groups.at(-1);
-    if (last?.page === area.page) {
-      last.areas.push(area);
+  const byPage = new Map<number, CropArea[]>();
+  for (const area of areas) {
+    const list = byPage.get(area.page);
+    if (list === undefined) {
+      byPage.set(area.page, [area]);
     } else {
-      groups.push({ page: area.page, areas: [area] });
+      list.push(area);
     }
   }
-  return groups;
+  return [...byPage.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([page, pageAreas]) => ({
+      page,
+      areas: pageListOrder(pageAreas),
+    }));
 }

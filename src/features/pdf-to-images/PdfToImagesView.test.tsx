@@ -195,8 +195,8 @@ describe("PdfToImagesView", () => {
 
       expect(screen.getByTestId("drop-zone")).toBeInTheDocument();
 
-      // Click "PDF を追加"
-      const addFilesBtn = screen.getByRole("button", { name: "PDF を追加" });
+      // Click "PDFを追加"
+      const addFilesBtn = screen.getByRole("button", { name: "PDFを追加" });
       fireEvent.click(addFilesBtn);
 
       await waitFor(() => {
@@ -246,7 +246,7 @@ describe("PdfToImagesView", () => {
       });
 
       renderView();
-      const addFilesBtn = screen.getByRole("button", { name: "PDF を追加" });
+      const addFilesBtn = screen.getByRole("button", { name: "PDFを追加" });
       fireEvent.click(addFilesBtn);
 
       expect(await screen.findByRole("alert")).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("PdfToImagesView", () => {
       });
 
       expect(screen.getByText("annual-report.pdf")).toBeInTheDocument();
-      expect(screen.getByText(/4 ページ · A4 · 1.9 MB/)).toBeInTheDocument();
+      expect(screen.getByText(/4ページ · A4 · 1.9 MB/)).toBeInTheDocument();
 
       await waitFor(() => {
         expect(screen.getAllByRole("img")).toHaveLength(4);
@@ -470,7 +470,7 @@ describe("PdfToImagesView", () => {
 
       expect(screen.getByText("broken.pdf")).toBeInTheDocument();
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "PDF を読み込めませんでした",
+        "PDFを読み込めませんでした",
       );
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
@@ -502,7 +502,7 @@ describe("PdfToImagesView", () => {
         state.pdfToImages.items = [samplePdf1, samplePdf2];
       });
 
-      expect(screen.getByText("PDF 2 件")).toBeInTheDocument();
+      expect(screen.getByText("PDF 2件")).toBeInTheDocument();
       expect(screen.getByRole("table")).toBeInTheDocument();
       expect(screen.getByText("annual-report.pdf")).toBeInTheDocument();
       expect(screen.getByText("invoice.pdf")).toBeInTheDocument();
@@ -510,7 +510,7 @@ describe("PdfToImagesView", () => {
         screen.getByRole("columnheader", { name: "ファイル名" }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("columnheader", { name: "ページ / 全体" }),
+        screen.getByRole("columnheader", { name: "対象 / 全ページ" }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("columnheader", { name: "保存したファイル" }),
@@ -550,16 +550,14 @@ describe("PdfToImagesView", () => {
 
       // Item 2: cancelled with saved count
       expect(screen.getByText("キャンセル")).toBeInTheDocument();
-      expect(screen.getByText("2 ページを保存済み")).toBeInTheDocument();
+      expect(screen.getByText("2ページを保存済み")).toBeInTheDocument();
 
       // Item 3: could not be read when added, which is told apart from a
       // conversion that failed
       expect(screen.getByText("✕ 読み込めません")).toHaveClass(
         "pdf-status-failed",
       );
-      expect(
-        screen.getByText(/PDF を読み込めませんでした/),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/PDFを読み込めませんでした/)).toBeInTheDocument();
     });
 
     it("shows a locked row as needing a password, in yellow with no reason", () => {
@@ -608,8 +606,8 @@ describe("PdfToImagesView", () => {
       const cell = (text: string) => screen.getByText(text).closest("td");
       expect(cell("キャンセル")).toHaveClass("pdf-status-neutral");
       expect(cell("キャンセル")).not.toHaveClass("pdf-status-muted");
-      expect(cell("対象のページなし")).toHaveClass("pdf-status-neutral");
-      expect(cell("対象のページなし")).not.toHaveClass("pdf-status-muted");
+      expect(cell("対象ページなし")).toHaveClass("pdf-status-neutral");
+      expect(cell("対象ページなし")).not.toHaveClass("pdf-status-muted");
       expect(cell("未処理")).toHaveClass("pdf-status-muted");
     });
 
@@ -654,7 +652,7 @@ describe("PdfToImagesView", () => {
       });
 
       expect(screen.getByRole("status")).toHaveTextContent(
-        "変換が終わりました：成功 1 件 · 失敗 1 件 · 対象のページなし 1 件",
+        "変換が終わりました：成功 1件 · 失敗 1件 · 対象ページなし 1件",
       );
     });
 
@@ -709,7 +707,7 @@ describe("PdfToImagesView", () => {
 
       // One PDF was converted, so the banner counts its pages.
       expect(screen.getByRole("status")).toHaveTextContent(
-        "変換が終わりました：3 ページ保存しました · 失敗 1 ページ",
+        "変換が終わりました：3ページ保存しました · 失敗 1ページ",
       );
     });
 
@@ -792,7 +790,7 @@ describe("PdfToImagesView", () => {
       });
       const cancelledRes = screen.getByTestId("single-result");
       expect(cancelledRes).toHaveTextContent("キャンセル");
-      expect(cancelledRes).toHaveTextContent("1 ページを保存済み");
+      expect(cancelledRes).toHaveTextContent("1ページを保存済み");
       cancelledView.unmount();
     });
 
@@ -1053,7 +1051,7 @@ describe("PdfToImagesView", () => {
           { succeeded: 1 },
         );
         expect(banner).toHaveTextContent(
-          /^変換が終わりました：4 ページ保存しました$/,
+          /^変換が終わりました：4ページ保存しました$/,
         );
       });
 
@@ -1066,7 +1064,7 @@ describe("PdfToImagesView", () => {
           { failed: 1 },
         );
         expect(banner).toHaveTextContent(
-          /^変換が終わりました：3 ページ保存しました · 失敗 1 ページ$/,
+          /^変換が終わりました：3ページ保存しました · 失敗 1ページ$/,
         );
       });
 
@@ -1083,7 +1081,7 @@ describe("PdfToImagesView", () => {
           { cancelled: true },
         );
         expect(banner).toHaveTextContent(
-          /^キャンセルしました：3 ページ保存しました · 未処理 5 ページ$/,
+          /^キャンセルしました：3ページ保存しました · 未処理 5ページ$/,
         );
       });
 
@@ -1098,7 +1096,7 @@ describe("PdfToImagesView", () => {
           true,
         );
         expect(banner).toHaveTextContent(
-          /^キャンセルしました：1 ページ保存しました · 未処理 2 ページ$/,
+          /^キャンセルしました：1ページ保存しました · 未処理 2ページ$/,
         );
       });
 
@@ -1109,7 +1107,7 @@ describe("PdfToImagesView", () => {
           cancelled: true,
         });
         expect(banner).toHaveTextContent(
-          /^キャンセルしました：未処理 4 ページ$/,
+          /^キャンセルしました：未処理 4ページ$/,
         );
       });
 
@@ -1128,7 +1126,7 @@ describe("PdfToImagesView", () => {
         );
         // Page 1 failed and the conversion stopped there: 2 and 3 were not reached.
         expect(banner).toHaveTextContent(
-          /^変換が終わりました：失敗 1 ページ · 未処理 2 ページ$/,
+          /^変換が終わりました：失敗 1ページ · 未処理 2ページ$/,
         );
       });
 
@@ -1141,7 +1139,7 @@ describe("PdfToImagesView", () => {
           { cancelled: true },
         );
         expect(banner).toHaveTextContent(
-          /^キャンセルしました：2 ページ保存しました · 失敗 1 ページ · 未処理 2 ページ$/,
+          /^キャンセルしました：2ページ保存しました · 失敗 1ページ · 未処理 2ページ$/,
         );
       });
 
@@ -1157,9 +1155,7 @@ describe("PdfToImagesView", () => {
           },
           { failed: 1 },
         );
-        expect(banner).toHaveTextContent(
-          /^変換が終わりました：失敗 10 ページ$/,
-        );
+        expect(banner).toHaveTextContent(/^変換が終わりました：失敗 10ページ$/);
       });
 
       it("keeps counting items when two PDFs were converted", () => {
@@ -1181,7 +1177,7 @@ describe("PdfToImagesView", () => {
           };
         });
         expect(screen.getByRole("status")).toHaveTextContent(
-          /^変換が終わりました：成功 2 件$/,
+          /^変換が終わりました：成功 2件$/,
         );
       });
     });
@@ -1202,7 +1198,7 @@ describe("PdfToImagesView", () => {
         state.job.phase = "running";
       });
 
-      expect(screen.getByRole("button", { name: "PDF を追加" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "PDFを追加" })).toBeDisabled();
       expect(
         screen.getByRole("button", { name: "フォルダを追加" }),
       ).toBeDisabled();
@@ -1255,12 +1251,10 @@ describe("PdfToImagesView", () => {
       expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1-10");
       for (let page = 1; page <= 10; page++) {
         expect(
-          screen.getByRole("button", { name: `${page} ページ` }),
+          screen.getByRole("button", { name: `${page}ページ` }),
         ).toHaveAttribute("aria-pressed", "true");
       }
-      expect(
-        screen.getByText("10 ページを PNG で保存します"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("10ページをPNGで保存します")).toBeInTheDocument();
     });
 
     it("keeps the page counts of the table after switching to a range", () => {
@@ -1308,7 +1302,7 @@ describe("PdfToImagesView", () => {
     });
 
     expect(
-      await screen.findByText("範囲に当てはまるページがありません"),
+      await screen.findByText("指定した範囲に該当するページがありません"),
     ).toHaveClass("error-text");
   });
 
@@ -1335,12 +1329,12 @@ describe("PdfToImagesView", () => {
       // Wait for initial check triggered on mount to finish so rangeChecking is false
       await waitFor(() => {
         expect(
-          screen.getByText("1 ページを PNG で保存します"),
+          screen.getByText("1ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
-      const thumb1Btn = screen.getByRole("button", { name: "1 ページ" });
-      const thumb2Btn = screen.getByRole("button", { name: "2 ページ" });
+      const thumb1Btn = screen.getByRole("button", { name: "1ページ" });
+      const thumb2Btn = screen.getByRole("button", { name: "2ページ" });
 
       expect(thumb1Btn).toHaveAttribute("aria-pressed", "true");
       expect(thumb2Btn).toHaveAttribute("aria-pressed", "false");
@@ -1382,7 +1376,7 @@ describe("PdfToImagesView", () => {
         state.pdfToImages.rangeResult = null;
       });
 
-      const thumb3Btn = screen.getByRole("button", { name: "3 ページ" });
+      const thumb3Btn = screen.getByRole("button", { name: "3ページ" });
       fireEvent.click(thumb3Btn);
 
       await waitFor(() => {
@@ -1405,7 +1399,7 @@ describe("PdfToImagesView", () => {
       });
 
       // In 'all' mode, all pages have aria-pressed="true"
-      const thumb4Btn = screen.getByRole("button", { name: "4 ページ" });
+      const thumb4Btn = screen.getByRole("button", { name: "4ページ" });
       expect(thumb4Btn).toHaveAttribute("aria-pressed", "true");
 
       // Clicking page 4 switches to 'range' mode with text "1-3, 5-10"
@@ -1444,29 +1438,29 @@ describe("PdfToImagesView", () => {
       // Wait for initial check triggered on mount to finish so rangeChecking is false
       await waitFor(() => {
         expect(
-          screen.getByText("1 ページを PNG で保存します"),
+          screen.getByText("1ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
       // Click page 3 without Shift (anchor becomes 3, adds 3 -> "1, 3")
-      const thumb3 = screen.getByRole("button", { name: "3 ページ" });
+      const thumb3 = screen.getByRole("button", { name: "3ページ" });
       fireEvent.click(thumb3);
 
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1, 3");
         expect(
-          screen.getByText("2 ページを PNG で保存します"),
+          screen.getByText("2ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
       // Shift-click page 7 (target 7 is not selected -> selects 3..7 -> "1, 3-7")
-      const thumb7 = screen.getByRole("button", { name: "7 ページ" });
+      const thumb7 = screen.getByRole("button", { name: "7ページ" });
       fireEvent.click(thumb7, { shiftKey: true });
 
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1, 3-7");
         expect(
-          screen.getByText("6 ページを PNG で保存します"),
+          screen.getByText("6ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
@@ -1476,7 +1470,7 @@ describe("PdfToImagesView", () => {
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1");
         expect(
-          screen.getByText("1 ページを PNG で保存します"),
+          screen.getByText("1ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
@@ -1485,7 +1479,7 @@ describe("PdfToImagesView", () => {
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1, 7");
         expect(
-          screen.getByText("2 ページを PNG で保存します"),
+          screen.getByText("2ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
@@ -1512,7 +1506,7 @@ describe("PdfToImagesView", () => {
       });
 
       // Shift-click page 5 as first operation: only page 5 is selected (not 1..5)
-      const thumb5 = screen.getByRole("button", { name: "5 ページ" });
+      const thumb5 = screen.getByRole("button", { name: "5ページ" });
       fireEvent.click(thumb5, { shiftKey: true });
 
       await waitFor(() => {
@@ -1547,7 +1541,7 @@ describe("PdfToImagesView", () => {
       });
 
       // 1. Click page 2 on PDF A (anchor becomes 2, rangeText becomes "2")
-      const thumb2OnPdfA = screen.getByRole("button", { name: "2 ページ" });
+      const thumb2OnPdfA = screen.getByRole("button", { name: "2ページ" });
       fireEvent.click(thumb2OnPdfA);
 
       await waitFor(() => {
@@ -1570,7 +1564,7 @@ describe("PdfToImagesView", () => {
       });
 
       // 3. Add PDF B (10 pages) via DropZone
-      const addBtn = screen.getByRole("button", { name: "PDF を追加" });
+      const addBtn = screen.getByRole("button", { name: "PDFを追加" });
       fireEvent.click(addBtn);
 
       await waitFor(() => {
@@ -1578,7 +1572,7 @@ describe("PdfToImagesView", () => {
       });
 
       // 4. Shift-click page 6 on PDF B: anchor should be reset, so only page 6 is selected
-      const thumb6OnPdfB = screen.getByRole("button", { name: "6 ページ" });
+      const thumb6OnPdfB = screen.getByRole("button", { name: "6ページ" });
       fireEvent.click(thumb6OnPdfB, { shiftKey: true });
 
       await waitFor(() => {
@@ -1602,7 +1596,7 @@ describe("PdfToImagesView", () => {
           lastPage: false,
         };
       });
-      const btnRunning = screen.getByRole("button", { name: "2 ページ" });
+      const btnRunning = screen.getByRole("button", { name: "2ページ" });
       expect(btnRunning).toBeDisabled();
       fireEvent.click(btnRunning);
       expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1");
@@ -1618,7 +1612,7 @@ describe("PdfToImagesView", () => {
           detail: "abc",
         };
       });
-      const btnError = screen.getByRole("button", { name: "2 ページ" });
+      const btnError = screen.getByRole("button", { name: "2ページ" });
       expect(btnError).toBeDisabled();
       fireEvent.click(btnError);
       expect(screen.getByLabelText(/変換するページ/)).toHaveValue("abc");
@@ -1640,7 +1634,7 @@ describe("PdfToImagesView", () => {
         };
       });
 
-      const btn = screen.getByRole("button", { name: "2 ページ" });
+      const btn = screen.getByRole("button", { name: "2ページ" });
       // Not disabled to prevent UI flicker
       expect(btn).not.toBeDisabled();
 
@@ -1672,13 +1666,13 @@ describe("PdfToImagesView", () => {
       // Wait for initial check to complete so rangeChecking becomes false
       await waitFor(() => {
         expect(
-          screen.getByText("1 ページを PNG で保存します"),
+          screen.getByText("1ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
       // Currently intervals says only page 2 is selected (despite rangeText being "something-arbitrary")
-      const btn2 = screen.getByRole("button", { name: "2 ページ" });
-      const btn3 = screen.getByRole("button", { name: "3 ページ" });
+      const btn2 = screen.getByRole("button", { name: "2ページ" });
+      const btn3 = screen.getByRole("button", { name: "3ページ" });
       expect(btn2).toHaveAttribute("aria-pressed", "true");
       expect(btn3).toHaveAttribute("aria-pressed", "false");
 
@@ -1711,18 +1705,18 @@ describe("PdfToImagesView", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("2 ページを PNG で保存します"),
+          screen.getByText("2ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
       const pressed = [1, 2, 3, 4].map((page) =>
         screen
-          .getByRole("button", { name: `${page} ページ` })
+          .getByRole("button", { name: `${page}ページ` })
           .getAttribute("aria-pressed"),
       );
       expect(pressed).toEqual(["true", "false", "false", "true"]);
 
-      fireEvent.click(screen.getByRole("button", { name: "2 ページ" }));
+      fireEvent.click(screen.getByRole("button", { name: "2ページ" }));
 
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1-2, 4");
@@ -1759,12 +1753,13 @@ describe("PdfToImagesView", () => {
       });
 
       await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: "4 ページ" }),
-        ).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("button", { name: "4ページ" })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "4 ページ" }));
+      fireEvent.click(screen.getByRole("button", { name: "4ページ" }));
 
       await waitFor(() => {
         expect(screen.getByLabelText(/変換するページ/)).toHaveValue("1, 3");
@@ -1793,12 +1788,12 @@ describe("PdfToImagesView", () => {
       // Wait for initial check to finish so rangeChecking is false
       await waitFor(() => {
         expect(
-          screen.getByText("1 ページを PNG で保存します"),
+          screen.getByText("1ページをPNGで保存します"),
         ).toBeInTheDocument();
       });
 
-      const thumb2Btn = screen.getByRole("button", { name: "2 ページ" });
-      expect(thumb2Btn).toHaveAttribute("aria-label", "2 ページ");
+      const thumb2Btn = screen.getByRole("button", { name: "2ページ" });
+      expect(thumb2Btn).toHaveAttribute("aria-label", "2ページ");
 
       // Press Enter key on button
       fireEvent.keyDown(thumb2Btn, { key: "Enter", code: "Enter" });

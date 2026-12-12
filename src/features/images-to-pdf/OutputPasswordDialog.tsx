@@ -124,10 +124,8 @@ function OutputPasswordDialogInner({
   }
 
   const notice =
-    mode === "each"
-      ? formatMessage(count === 1 ? t.eachNoticeSingle : t.eachNoticeMultiple, {
-          count,
-        })
+    mode === "each" && count > 1
+      ? formatMessage(t.eachNoticeMultiple, { count })
       : null;
   const inputType = showPassword ? "text" : "password";
 

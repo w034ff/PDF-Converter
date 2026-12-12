@@ -79,8 +79,8 @@ describe("the crop tab: opening a PDF", () => {
         "aria-selected",
         "true",
       );
-      expect(screen.queryByRole("button", { name: "PDF を保存" })).toBeNull();
-      expect(screen.getByText("PDF をドロップ")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "PDFを保存" })).toBeNull();
+      expect(screen.getByText("PDFをドロップ")).toBeInTheDocument();
     });
 
     it("is named Crop in English", () => {
@@ -93,7 +93,7 @@ describe("the crop tab: opening a PDF", () => {
       mockCropIpc({ open_crop_pdf: () => cropPdf() });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(document.querySelector(".app-sidebar")).toBeNull();
@@ -119,7 +119,7 @@ describe("the crop tab: opening a PDF", () => {
 
       fireEvent.click(screen.getByRole("tab", { name: "画像 → PDF" }));
       expect(
-        screen.getByRole("button", { name: "PDF を保存" }),
+        screen.getByRole("button", { name: "PDFを保存" }),
       ).toBeInTheDocument();
     });
   });
@@ -170,7 +170,7 @@ describe("the crop tab: opening a PDF", () => {
       openCropTab();
       await flush();
       expect(
-        screen.getByRole("button", { name: "PDF を開く" }),
+        screen.getByRole("button", { name: "PDFを開く" }),
       ).toBeInTheDocument();
     });
   });
@@ -187,7 +187,7 @@ describe("the crop tab: opening a PDF", () => {
           "ページの図・グラフ・表・写真を自動で検出し、画像として書き出せます。写真は元の画質のまま保存できます",
         ),
       ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "PDF を開く" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "PDFを開く" })).toBeEnabled();
       expect(screen.queryByRole("navigation", { name: "ページ" })).toBeNull();
       expect(
         screen.queryByRole("region", { name: "範囲と書き出しの設定" }),
@@ -200,7 +200,7 @@ describe("the crop tab: opening a PDF", () => {
       openCropTab();
       await flush();
 
-      expect(screen.getByText("PDF を開いてください")).toBeInTheDocument();
+      expect(screen.getByText("PDFを開いてください")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "書き出す" })).toBeDisabled();
     });
 
@@ -224,14 +224,14 @@ describe("the crop tab: opening a PDF", () => {
       const calls = mockCropIpc({ open_crop_pdf: () => null });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(callsOf(calls, "open_crop_pdf")).toHaveLength(1);
       expect(callsOf(calls, "activate_crop_pdf")).toHaveLength(0);
       expect(callsOf(calls, "discard_crop_pdf")).toHaveLength(0);
       expect(
-        screen.getByRole("button", { name: "PDF を開く" }),
+        screen.getByRole("button", { name: "PDFを開く" }),
       ).toBeInTheDocument();
       expect(screen.queryByRole("alert")).toBeNull();
     });
@@ -243,7 +243,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(callsOf(calls, "activate_crop_pdf").map((c) => c.args)).toEqual([
@@ -259,9 +259,9 @@ describe("the crop tab: opening a PDF", () => {
       );
       expectPageShown(1, 6);
       const openAnother = screen.getByRole("button", {
-        name: "別の PDF を開く",
+        name: "別のPDFを開く",
       });
-      expect(openAnother).toHaveAttribute("title", "別の PDF を開く");
+      expect(openAnother).toHaveAttribute("title", "別のPDFを開く");
       expect(toolbar).toContainElement(openAnother);
       expect(screen.getByText("範囲が選ばれていません")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "書き出す" })).toBeDisabled();
@@ -277,11 +277,11 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
       expect(screen.getByText("file-1.pdf")).toBeInTheDocument();
 
-      pressOpen("別の PDF を開く");
+      pressOpen("別のPDFを開く");
       await flush();
 
       expect(screen.getByText("file-2.pdf")).toBeInTheDocument();
@@ -304,10 +304,10 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
-      pressOpen("別の PDF を開く");
+      pressOpen("別のPDFを開く");
       await flush();
 
       expect(callsOf(calls, "discard_crop_pdf").map((c) => c.args)).toEqual([
@@ -319,7 +319,7 @@ describe("the crop tab: opening a PDF", () => {
       expect(screen.getByText("good.pdf")).toBeInTheDocument();
       expectPageShown(1, 4);
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "PDF を読み込めませんでした。ファイルが壊れている可能性があります",
+        "PDFを読み込めませんでした。ファイルが壊れている可能性があります",
       );
     });
 
@@ -329,14 +329,14 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(callsOf(calls, "discard_crop_pdf")).toHaveLength(1);
       expect(callsOf(calls, "activate_crop_pdf")).toHaveLength(0);
       expect(screen.getByRole("alert")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "PDF を開く" }),
+        screen.getByRole("button", { name: "PDFを開く" }),
       ).toBeInTheDocument();
     });
 
@@ -350,12 +350,12 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
       fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
       expect(screen.queryByRole("alert")).toBeNull();
 
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
       expect(screen.getByText("report.pdf")).toBeInTheDocument();
     });
@@ -368,7 +368,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -385,14 +385,14 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "ファイルをもう一度追加してください",
+        "ファイルの参照が無効になりました。もう一度追加してください",
       );
       expect(
-        screen.getByRole("button", { name: "PDF を開く" }),
+        screen.getByRole("button", { name: "PDFを開く" }),
       ).toBeInTheDocument();
     });
   });
@@ -406,7 +406,7 @@ describe("the crop tab: opening a PDF", () => {
       const calls = mockCropIpc({ open_crop_pdf: () => lockedPdf() });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       expect(callsOf(calls, "activate_crop_pdf").map((c) => c.args)).toEqual([
@@ -422,7 +422,7 @@ describe("the crop tab: opening a PDF", () => {
       mockCropIpc({ open_crop_pdf: () => lockedPdf() });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
       fireEvent.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -433,7 +433,7 @@ describe("the crop tab: opening a PDF", () => {
 
       expect(screen.getByText("locked.pdf")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "別の PDF を開く" }),
+        screen.getByRole("button", { name: "別のPDFを開く" }),
       ).toBeEnabled();
       expect(screen.queryByTestId("crop-viewport")).toBeNull();
     });
@@ -447,7 +447,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       const dialog = screen.getByRole("dialog");
@@ -474,7 +474,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       const dialog = screen.getByRole("dialog");
@@ -496,7 +496,7 @@ describe("the crop tab: opening a PDF", () => {
       mockCropIpc({ open_crop_pdf: () => lockedPdf() });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       fireEvent.click(
@@ -523,7 +523,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
       fireEvent.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -566,7 +566,7 @@ describe("the crop tab: opening a PDF", () => {
       });
       renderApp();
       openCropTab();
-      pressOpen("PDF を開く");
+      pressOpen("PDFを開く");
       await flush();
 
       await drop({ cropPdf: brokenCropPdf(22, BROKEN) });
@@ -598,11 +598,11 @@ describe("the crop tab: opening a PDF", () => {
       await drop({ notOnePdf: true });
 
       expect(screen.getByRole("status")).toHaveTextContent(
-        "切り出しでは PDF を 1 つずつ開きます",
+        "切り出しではPDFを1件ずつ開きます",
       );
       expect(callsOf(calls, "activate_crop_pdf")).toHaveLength(0);
       expect(
-        screen.getByRole("button", { name: "PDF を開く" }),
+        screen.getByRole("button", { name: "PDFを開く" }),
       ).toBeInTheDocument();
     });
 
@@ -643,17 +643,20 @@ describe("the crop tab: opening a PDF", () => {
       openCropTab();
 
       expect(screen.getByRole("status")).toHaveTextContent(
-        "切り出しでは PDF を 1 つずつ開きます",
+        "切り出しではPDFを1件ずつ開きます",
       );
     });
 
-    it("says it under the toolbar while a PDF is open", async () => {
+    it("says it under the toolbar while a PDF is open and can be dismissed", async () => {
       await openPdfInCropTab();
       await drop({ notOnePdf: true });
 
       const notice = screen.getByRole("status");
-      expect(notice).toHaveTextContent("切り出しでは PDF を 1 つずつ開きます");
+      expect(notice).toHaveTextContent("切り出しではPDFを1件ずつ開きます");
       expect(liesUnderToolbar(notice)).toBe(true);
+
+      fireEvent.click(within(notice).getByRole("button", { name: "閉じる" }));
+      expect(screen.queryByRole("status")).toBeNull();
     });
 
     it("says it under the toolbar while a PDF that needs its password is open", async () => {
@@ -663,7 +666,7 @@ describe("the crop tab: opening a PDF", () => {
 
       const notice = screen
         .getAllByRole("status")
-        .find((element) => element.textContent?.includes("1 つずつ"));
+        .find((element) => element.textContent?.includes("1件ずつ"));
       expect(notice).toBeDefined();
       expect(notice !== undefined && liesUnderToolbar(notice)).toBe(true);
     });

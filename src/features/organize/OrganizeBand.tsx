@@ -7,6 +7,8 @@ export interface OrganizeBandProps {
   onShowKeyHints: () => void;
   /** The delete button goes out of use with the focus on it. */
   onDelete: () => void;
+  /** Inline summary of files skipped during the last addition, next to the count. */
+  skippedSummary?: ReactNode;
   /** What works on the list of PDFs, at the end of the band. */
   actions: ReactNode;
   /** The "?" button, which the list of keys gives the focus back to. */
@@ -81,6 +83,7 @@ function TrashIcon() {
 export function OrganizeBand({
   onShowKeyHints,
   onDelete,
+  skippedSummary,
   actions,
   ref: hintsRef,
 }: OrganizeBandProps) {
@@ -106,6 +109,7 @@ export function OrganizeBand({
               t.countSelectedMultiple,
             )}
       </span>
+      {skippedSummary}
       <button
         type="button"
         className="btn btn-ghost organize-band-button"

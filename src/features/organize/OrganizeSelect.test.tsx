@@ -48,7 +48,7 @@ describe("selecting pages with the pointer", () => {
     expect(selectedKeys()).toEqual(["1:4"]);
     expect(cellOf(1, 4)).toHaveTextContent("✓");
     expect(cellOf(1, 2)).not.toHaveTextContent("✓");
-    expect(screen.getByText("1 ページを選択中")).toBeInTheDocument();
+    expect(screen.getByText("1ページを選択中")).toBeInTheDocument();
   });
 
   it("Ctrl puts a page in and out of the selection", async () => {
@@ -58,7 +58,7 @@ describe("selecting pages with the pointer", () => {
     click(cellOf(1, 5), { ctrlKey: true });
     click(cellOf(1, 7), { ctrlKey: true });
     expect(selectedKeys().sort()).toEqual(["1:2", "1:5", "1:7"]);
-    expect(screen.getByText("3 ページを選択中")).toBeInTheDocument();
+    expect(screen.getByText("3ページを選択中")).toBeInTheDocument();
 
     click(cellOf(1, 5), { ctrlKey: true });
     expect(selectedKeys().sort()).toEqual(["1:2", "1:7"]);
@@ -86,7 +86,7 @@ describe("selecting pages with the pointer", () => {
     fireEvent.pointerDown(scrollArea(), { button: 0, pointerId: 1 });
     expect(selectedKeys()).toEqual([]);
     expect(
-      screen.getByText("8 ページ", { selector: ".organize-band-count" }),
+      screen.getByText("8ページ", { selector: ".organize-band-count" }),
     ).toBeInTheDocument();
 
     click(cellOf(1, 2));
@@ -149,15 +149,15 @@ describe("selecting pages with the pointer", () => {
   it("keeps the band's buttons, pressed in while nothing is selected", async () => {
     await openOrganizeTab({ pdfs: [BOOK] });
 
-    for (const name of ["左に回す", "右に回す", "削除"]) {
+    for (const name of ["左に回転", "右に回転", "削除"]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
     expect(
-      screen.getByText("8 ページ", { selector: ".organize-band-count" }),
+      screen.getByText("8ページ", { selector: ".organize-band-count" }),
     ).toBeInTheDocument();
 
     click(cellOf(1, 2));
-    for (const name of ["左に回す", "右に回す", "削除"]) {
+    for (const name of ["左に回転", "右に回転", "削除"]) {
       expect(screen.getByRole("button", { name })).toBeEnabled();
     }
   });
@@ -197,11 +197,11 @@ describe("the band", () => {
     click(cellOf(1, 2));
     click(cellOf(1, 3), { ctrlKey: true });
 
-    fireEvent.click(screen.getByRole("button", { name: "左に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "左に回転" }));
     expect(cellOf(1, 2)).toHaveTextContent("270°");
     expect(cellOf(1, 3)).toHaveTextContent("270°");
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
-    fireEvent.click(screen.getByRole("button", { name: "右に回す" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
+    fireEvent.click(screen.getByRole("button", { name: "右に回転" }));
     expect(cellOf(1, 2)).toHaveTextContent("90°");
 
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
@@ -215,7 +215,7 @@ describe("the band", () => {
     ]);
     expect(selectedKeys()).toEqual([]);
     expect(
-      screen.getByText("6 ページ", { selector: ".organize-band-count" }),
+      screen.getByText("6ページ", { selector: ".organize-band-count" }),
     ).toBeInTheDocument();
   });
 
@@ -229,10 +229,10 @@ describe("the band", () => {
 
     expect(screen.getByText("ページがありません")).toBeInTheDocument();
     expect(
-      screen.getByText("削除した場合は Ctrl+Z で元に戻せます"),
+      screen.getByText("削除した場合はCtrl+Zで元に戻せます"),
     ).toBeInTheDocument();
     expect(screen.getByText("保存するページがありません")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "PDF を保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "PDFを保存" })).toBeDisabled();
 
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
     await flush();

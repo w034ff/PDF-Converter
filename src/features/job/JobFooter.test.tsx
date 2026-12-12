@@ -165,7 +165,7 @@ describe("JobFooter with useJobEvents and useJobRunner", () => {
     expect(screen.getByText("変換中：a.png")).toBeInTheDocument();
 
     await emitProgress({ done: 0, total: 3, current: "b.png" });
-    expect(screen.getByText("変換中：b.png ほか 1 件")).toBeInTheDocument();
+    expect(screen.getByText("変換中：b.png ほか1件")).toBeInTheDocument();
 
     await act(() =>
       emit(JOB_ITEM_EVENT, { id: 1, status: "ok", outputs: ["a.pdf"] }),
@@ -221,7 +221,7 @@ describe("JobFooter with useJobEvents and useJobRunner", () => {
     fireEvent.click(screen.getByRole("button", { name: "start each" }));
     await act(() => emit(JOB_FINISHED_EVENT, finished));
 
-    expect(screen.getByText("変換が終わりました：成功 3 件")).toHaveClass(
+    expect(screen.getByText("変換が終わりました：成功 3件")).toHaveClass(
       "success-text",
     );
     expect(
@@ -239,7 +239,7 @@ describe("JobFooter with useJobEvents and useJobRunner", () => {
     );
 
     expect(
-      screen.getByText("変換が終わりました：成功 2 件 · 失敗 1 件"),
+      screen.getByText("変換が終わりました：成功 2件 · 失敗 1件"),
     ).toHaveClass("error-text");
   });
 
@@ -258,7 +258,7 @@ describe("JobFooter with useJobEvents and useJobRunner", () => {
     );
 
     expect(
-      screen.getByText("キャンセルしました：PDF は保存していません"),
+      screen.getByText("キャンセルしました：PDFは保存していません"),
     ).toHaveClass("hint");
   });
 
