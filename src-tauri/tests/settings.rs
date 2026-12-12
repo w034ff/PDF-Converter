@@ -2,7 +2,7 @@
 //! T09, design §6.5, §6.7).
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use pdf_converter_lib::AppState;
@@ -1181,17 +1181,22 @@ fn a_folder_whose_name_is_not_unicode_is_used_but_not_remembered() {
 }
 
 #[test]
-fn the_label_is_the_name_of_the_folder() {
-    assert_eq!(
-        dir_label(Path::new("/home/user/Documents/out")),
-        "Documents/out"
-    );
-    assert_eq!(
-        dir_label(Path::new("/home/user/Documents/out/")),
-        "Documents/out"
-    );
+fn the_label_is_the_name_of_the_folder_and_its_parent() {
+    let expected = format!("Documents{MAIN_SEPARATOR}out");
+    assert_eq!(dir_label(Path::new("/home/user/Documents/out")), expected);
+    assert_eq!(dir_label(Path::new("/home/user/Documents/out/")), expected);
     assert_eq!(dir_label(Path::new("/out")), "out");
     assert_eq!(dir_label(Path::new("/")), "/");
+}
+
+#[cfg(windows)]
+#[test]
+fn the_label_uses_backslashes_on_windows() {
+    assert_eq!(
+        dir_label(Path::new(r"C:\Users\me\Documents\out")),
+        r"Documents\out"
+    );
+    assert_eq!(dir_label(Path::new(r"C:\out")), "out");
 }
 
 #[test]
