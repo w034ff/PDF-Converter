@@ -28,7 +28,7 @@ export function CropSidePanel({ pdf }: { pdf: CropPdf }) {
         <div className="crop-ranges-actions">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="crop-ranges-detect-all"
             disabled={isJobActive(job)}
             onClick={() => void runner.startDetectAll(pdf.id)}
           >
