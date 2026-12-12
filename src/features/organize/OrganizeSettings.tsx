@@ -49,7 +49,17 @@ export function OrganizeSettings() {
       {isSplit && (
         <>
           <div className="organize-settings-field">
-            <span className="label">{t.organize.settings.breaksTitle}</span>
+            <div className="organize-settings-head">
+              <span className="label">{t.organize.settings.breaksTitle}</span>
+              <button
+                type="button"
+                className="organize-settings-clear"
+                disabled={noPages || locked || organize.breaks.size === 0}
+                onClick={() => dispatch({ type: "ORGANIZE_BREAKS_CLEARED" })}
+              >
+                {t.organize.settings.breaksClear}
+              </button>
+            </div>
             <span className="hint">{t.organize.settings.breaksHint}</span>
             <div className="organize-settings-buttons">
               <button
@@ -67,14 +77,6 @@ export function OrganizeSettings() {
                 onClick={() => dispatch({ type: "ORGANIZE_BREAKS_EACH_PDF" })}
               >
                 {t.organize.settings.breaksEachPdf}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={noPages || locked || organize.breaks.size === 0}
-                onClick={() => dispatch({ type: "ORGANIZE_BREAKS_CLEARED" })}
-              >
-                {t.organize.settings.breaksClear}
               </button>
             </div>
           </div>
