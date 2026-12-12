@@ -25,9 +25,11 @@ export interface OrganizePdfChipsProps {
  * needed a password, and the number of pages the PDF has (not the number left
  * in the grid). A PDF that waits for its password is yellow with the button
  * to enter it, and one that cannot be read is red with the reason as its title.
- * Chips stay in the order they were added so unlocking a password-protected
- * PDF does not jump it to another position; adding PDFs scrolls the row to the
- * end so newly added chips stay visible.
+ * Those two come first, in the order they were added: they are not saved until
+ * dealt with, and at the end of the row they would be out of view.
+ *
+ * Adding PDFs scrolls the row to where the new chips are: to the start when
+ * one of them is not saved, otherwise to the end.
  */
 export function OrganizePdfChips({
   onRemove,
@@ -36,16 +38,25 @@ export function OrganizePdfChips({
   const { organize, job, language } = useAppState();
   const t = getTranslations(language.language).organize;
   const locked = isJobActive(job);
-  const chips = organize.pdfs;
+  const chips = [
+    ...organize.pdfs.filter((pdf) => pdf.error !== null),
+    ...organize.pdfs.filter((pdf) => pdf.error === null),
+  ];
   const listRef = useRef<HTMLDivElement>(null);
-  const prevCountRef = useRef(chips.length);
+  const shownIdsRef = useRef(new Set(organize.pdfs.map((pdf) => pdf.id)));
 
   useEffect(() => {
-    if (chips.length > prevCountRef.current && listRef.current !== null) {
-      listRef.current.scrollLeft = listRef.current.scrollWidth;
+    const shown = shownIdsRef.current;
+    const added = organize.pdfs.filter((pdf) => !shown.has(pdf.id));
+    shownIdsRef.current = new Set(organize.pdfs.map((pdf) => pdf.id));
+    const row = listRef.current;
+    if (added.length === 0 || row === null) {
+      return;
     }
-    prevCountRef.current = chips.length;
-  }, [chips.length]);
+    row.scrollLeft = added.some((pdf) => pdf.error !== null)
+      ? 0
+      : row.scrollWidth;
+  }, [organize.pdfs]);
 
   return (
     <div

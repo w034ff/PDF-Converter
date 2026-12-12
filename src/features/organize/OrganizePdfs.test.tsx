@@ -122,7 +122,7 @@ describe("adding PDFs", () => {
     expect(screen.queryByTestId("drop-zone")).not.toBeInTheDocument();
   });
 
-  it("keeps PDFs in the order they were added", async () => {
+  it("puts the PDFs that are not saved first, each kind in the order they were added", async () => {
     await openOrganizeTab({
       pdfs: [
         REPORT,
@@ -137,10 +137,10 @@ describe("adding PDFs", () => {
       .getAllByRole("listitem")
       .map((chip) => chip.querySelector(".organize-chip-name")?.textContent);
     expect(names).toEqual([
-      REPORT.name,
       "locked.pdf",
       "broken.pdf",
       "other.pdf",
+      REPORT.name,
     ]);
   });
 
@@ -153,6 +153,27 @@ describe("adding PDFs", () => {
 
     fireEvent.wheel(row, { deltaY: -50 });
     expect(row.scrollLeft).toBe(70);
+  });
+
+  it("scrolls the row to the new chips: the start for one that is not saved, else the end", async () => {
+    const batches = [
+      added([REPORT]),
+      added([organizePdf(5, "more.pdf", 1)]),
+      added([brokenPdf(6, "bad.pdf")]),
+    ];
+    await openOrganizeTab({
+      handlers: { add_organize_pdfs: () => batches.shift() ?? null },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "PDFを追加" }));
+    await flush();
+    const row = screen.getByRole("list", { name: /PDF/ });
+    Object.defineProperty(row, "scrollWidth", { value: 800 });
+
+    await addThroughMenu();
+    expect(row.scrollLeft).toBe(800);
+
+    await addThroughMenu();
+    expect(row.scrollLeft).toBe(0);
   });
 
   it("marks a PDF that needed a password with a key, and counts the pages the PDF has", async () => {
@@ -339,7 +360,7 @@ describe("a PDF that waits for a password", () => {
   it("is a yellow chip with the button instead of a page count, and has no pages", async () => {
     await openOrganizeTab({ pdfs: [REPORT, WAITING] });
 
-    const chip = screen.getAllByRole("listitem")[1];
+    const chip = screen.getAllByRole("listitem")[0];
     expect(chip).toHaveClass("is-waiting");
     expect(
       within(chip).getByRole("button", { name: "パスワードを入力" }),
@@ -418,12 +439,12 @@ describe("a PDF that waits for a password", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(drawnKeys()).toEqual(["1:1", "1:2", "1:3", "2:1", "2:2", "3:1"]);
     const chips = screen.getAllByRole("listitem");
-    expect(chips[1]).not.toHaveClass("is-waiting");
-    expect(chips[1]).toHaveTextContent("2ページ");
-    expect(chips[3]).toHaveClass("is-waiting");
+    expect(chips[0]).toHaveClass("is-waiting");
+    expect(chips[2]).not.toHaveClass("is-waiting");
+    expect(chips[2]).toHaveTextContent("2ページ");
     // The key stays on the PDFs that needed the password, and the note about them stays.
     expect(
-      within(chips[1]).getByRole("img", { name: "パスワード付き" }),
+      within(chips[2]).getByRole("img", { name: "パスワード付き" }),
     ).toBeInTheDocument();
   });
 
@@ -446,7 +467,7 @@ describe("a PDF that cannot be read", () => {
   it("is a red chip with the reason as its title, and no pages", async () => {
     await openOrganizeTab({ pdfs: [REPORT, brokenPdf(2, "broken.pdf")] });
 
-    const chip = screen.getAllByRole("listitem")[1];
+    const chip = screen.getAllByRole("listitem")[0];
     expect(chip).toHaveClass("is-broken");
     expect(chip).toHaveTextContent("✕ 読み込めません");
     expect(chip.getAttribute("title")).toMatch(/PDF/);
