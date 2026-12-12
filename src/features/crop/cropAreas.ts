@@ -208,12 +208,11 @@ function isSameRow(first: RectPt, rect: RectPt): boolean {
 /**
  * Orders areas of a single page in export position order (design §6.4):
  * rows from top to bottom, left to right within each row, matching
- * `position_order` in `crates/core/src/region.rs`.
+ * `position_order` in `crates/core/src/region.rs`. Areas with the same top or
+ * left edge keep the order they were given in, as the Rust sort does.
  */
 export function areasInPositionOrder(areas: readonly CropArea[]): CropArea[] {
-  const byTop = [...areas].sort(
-    (a, b) => a.rectPt[1] - b.rectPt[1] || a.key - b.key,
-  );
+  const byTop = [...areas].sort((a, b) => a.rectPt[1] - b.rectPt[1]);
   const rows: CropArea[][] = [];
   for (const area of byTop) {
     const last = rows.at(-1);
@@ -223,27 +222,25 @@ export function areasInPositionOrder(areas: readonly CropArea[]): CropArea[] {
       rows.push([area]);
     }
   }
-  return rows.flatMap((row) =>
-    row.sort((a, b) => a.rectPt[0] - b.rectPt[0] || a.key - b.key),
-  );
+  return rows.flatMap((row) => row.sort((a, b) => a.rectPt[0] - b.rectPt[0]));
 }
 
 /**
- * Maps each checked area's `key` on a page (already in position order) to its
- * 1-based export sequence number, matching the `_1`, `_2`, ... file suffix.
+ * Maps each checked area's `key` on a page to its 1-based export number, the
+ * `_1`, `_2`, ... of its file name. `pageAreas` are the page's areas in list
+ * order, as the export receives them.
+ *
+ * Rows are formed from the checked areas alone, as the export forms them: an
+ * unchecked area could otherwise start a row and pull areas into it that the
+ * export puts in separate rows.
  */
 export function pageExportNumbers(
-  orderedPageAreas: readonly CropArea[],
+  pageAreas: readonly CropArea[],
 ): Map<number, number> {
-  const numbers = new Map<number, number>();
-  let next = 1;
-  for (const area of orderedPageAreas) {
-    if (area.checked) {
-      numbers.set(area.key, next);
-      next += 1;
-    }
-  }
-  return numbers;
+  const checked = pageAreas.filter((area) => area.checked);
+  return new Map(
+    areasInPositionOrder(checked).map((area, index) => [area.key, index + 1]),
+  );
 }
 
 /** The areas in the order the list shows them: by page, and in position order within a page. */
@@ -268,6 +265,8 @@ export function areasByPage(
     .sort(([a], [b]) => a - b)
     .map(([page, pageAreas]) => ({
       page,
-      areas: areasInPositionOrder(pageAreas),
+      // By key first, so that areas level with each other keep the order
+      // they were added in.
+      areas: areasInPositionOrder(pageAreas.sort((a, b) => a.key - b.key)),
     }));
 }

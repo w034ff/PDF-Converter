@@ -335,4 +335,32 @@ describe("pageExportNumbers", () => {
     expect(numbers.get(20)).toBeUndefined();
     expect(numbers.get(30)).toBe(2);
   });
+
+  it("forms rows from the checked areas alone, as the export does", () => {
+    // The tall unchecked chart would start a row holding both others, with
+    // the table (further left) first. Without it, the figure is a row of its
+    // own above the table, so the export names it `_1`.
+    const chart = area({
+      key: 1,
+      rectPt: [250, 470, 330, 700],
+      checked: false,
+    });
+    const figure = area({ key: 2, rectPt: [400, 490, 520, 560] });
+    const table = area({ key: 3, rectPt: [60, 610, 200, 680] });
+    const numbers = pageExportNumbers([table, chart, figure]);
+    expect(numbers.get(figure.key)).toBe(1);
+    expect(numbers.get(table.key)).toBe(2);
+    expect(numbers.has(chart.key)).toBe(false);
+  });
+
+  it("keeps areas level with each other in list order", () => {
+    const older = area({ key: 1, rectPt: [300, 100, 400, 200] });
+    const newer = area({ key: 2, rectPt: [300, 100, 400, 200] });
+    expect(pageExportNumbers([newer, older])).toEqual(
+      new Map([
+        [newer.key, 1],
+        [older.key, 2],
+      ]),
+    );
+  });
 });
