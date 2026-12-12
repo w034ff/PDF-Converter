@@ -3,8 +3,10 @@ name: pdfium update
 # Dependabot does not see the pdfium build pinned in scripts/pdfium-version.json
 # (design §8.4) or the onnxruntime version pinned in scripts/layout-version.json
 # (design §8.5), so this workflow opens an Issue when bblanchon/pdfium-binaries
-# or microsoft/onnxruntime has published a newer release. The updates
-# themselves are done by hand. The layout model is not checked: a new model is
+# has published a newer release or NuGet has a newer stable
+# Microsoft.ML.OnnxRuntime. onnxruntime is watched on NuGet because that package
+# is where its archives come from (design §8.5). The updates themselves are
+# done by hand. The layout model is not checked: a new model is
 # tried for accuracy first and then put in by hand.
 on:
   schedule:
@@ -26,8 +28,11 @@ env:
   PDFIUM_BINARIES_REPO: bblanchon/pdfium-binaries
   VERSION_FILE: scripts/pdfium-version.json
   RELEASE_TAG_PREFIX: "chromium/"
-  ONNXRUNTIME_REPO: microsoft/onnxruntime
+  ONNXRUNTIME_NUGET_INDEX: https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/index.json
+  ONNXRUNTIME_NUGET_PAGE: https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime
   LAYOUT_VERSION_FILE: scripts/layout-version.json
+  # Kept in the Issue titles so that Issues closed before the move to NuGet
+  # still match and stay declined.
   ONNXRUNTIME_TAG_PREFIX: "v"
 
 jobs:
@@ -115,22 +120,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Compare the pinned and the latest release
+      - name: Compare the pinned and the latest version
         id: compare
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           pinned=$(jq -r .onnxruntime.version "$LAYOUT_VERSION_FILE")
-          latest_tag=$(gh api "repos/$ONNXRUNTIME_REPO/releases/latest" --jq .tag_name)
-          latest=${latest_tag#"$ONNXRUNTIME_TAG_PREFIX"}
+          # Pre-release versions carry a suffix and are left out.
+          latest=$(curl -fsSL "$ONNXRUNTIME_NUGET_INDEX" |
+            jq -r '.versions[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' |
+            sort -V | tail -n 1)
+          latest_tag="$ONNXRUNTIME_TAG_PREFIX$latest"
           pinned_tag="$ONNXRUNTIME_TAG_PREFIX$pinned"
-          echo "Pinned: $pinned_tag, latest: $latest_tag"
+          echo "Pinned: $pinned, latest: $latest"
 
-          # A tag that is not "v<number>.<number>.<number>" must fail the run
-          # rather than compare oddly and silence the check.
-          if ! printf '%s' "$latest_tag" | grep -Eq "^$ONNXRUNTIME_TAG_PREFIX[0-9]+\.[0-9]+\.[0-9]+$" ||
+          # An empty or odd version must fail the run rather than compare oddly
+          # and silence the check.
+          if ! printf '%s' "$latest" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
             ! printf '%s' "$pinned" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Unexpected release tag: $pinned_tag / $latest_tag"
+            echo "::error::Unexpected version: $pinned / $latest"
             exit 1
           fi
 
@@ -171,13 +177,14 @@ jobs:
           PINNED_TAG: ${{ steps.compare.outputs.pinned_tag }}
         run: |
           gh issue create --title "$TITLE" --body "$(cat <<EOF
-          microsoft/onnxruntime has published \`$LATEST_TAG\`; this repository bundles \`$PINNED_TAG\`.
+          NuGet has Microsoft.ML.OnnxRuntime \`${LATEST_TAG#"$ONNXRUNTIME_TAG_PREFIX"}\`; this repository bundles \`${PINNED_TAG#"$ONNXRUNTIME_TAG_PREFIX"}\`.
 
-          Release notes: https://github.com/$ONNXRUNTIME_REPO/releases/tag/$LATEST_TAG
+          Package: $ONNXRUNTIME_NUGET_PAGE/${LATEST_TAG#"$ONNXRUNTIME_TAG_PREFIX"}
 
           Steps (design §8.5):
 
-          - [ ] Rewrite the version, the SHA-256 hashes and the paths inside the archives (their folder names carry the version) in \`scripts/layout-version.json\`.
+          - [ ] Download the NuGet package. Write the version, its SHA-256 and the paths inside the archives (their folder names carry the version) in \`scripts/layout-version.json\`.
+          - [ ] Run \`scripts/repack-onnxruntime.py\`, create the release \`onnxruntime-<version>\` with the two archives, and write their SHA-256 hashes in \`scripts/layout-version.json\`.
           - [ ] Match the \`api-NN\` feature of \`ort\` to the new version (design §8.5).
           - [ ] Run \`npm run licenses:generate\` and commit the list.
           - [ ] Run the tests of design §11 on both OSes.

@@ -25,6 +25,9 @@ pub const MAX_DPI: u32 = 2400;
 /// Default DPI used when resolution is missing, unknown or out of range (design §4.1).
 pub const DEFAULT_DPI: u32 = 96;
 
+const CM_PER_INCH: f64 = 2.54;
+const METRES_PER_INCH: f64 = 0.0254;
+
 /// Supported input image formats (design §4.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ImageFormat {
@@ -72,6 +75,12 @@ const HEADER_PEEK_BYTES: usize = 64 * 1024;
 /// Returns [`ProbeError::TooLarge`] if total pixels exceed [`MAX_IMAGE_PIXELS`].
 /// Returns [`ProbeError::TooManyPages`] if a multi-page TIFF exceeds [`crate::MAX_TIFF_PAGES`].
 pub fn probe(path: &Path) -> Result<ImageInfo, ProbeError> {
+    // Opening a named pipe blocks until something writes to it, which would hang the thread
+    // that adds the file for good; a device such as /dev/zero never ends. Only regular files
+    // are images (symbolic links are followed).
+    if !std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file()) {
+        return Err(ProbeError::ReadFailed);
+    }
     let file = std::fs::File::open(path).map_err(|_| ProbeError::ReadFailed)?;
     let reader = std::io::BufReader::new(file);
     probe_reader(reader)
@@ -160,14 +169,7 @@ pub fn probe_reader<R: BufRead + Seek>(mut reader: R) -> Result<ImageInfo, Probe
         ImageFormat::WebP | ImageFormat::Tiff => None,
     };
 
-    let (dpi_x, dpi_y) = match raw_dpi {
-        Some((dx, dy))
-            if (MIN_DPI..=MAX_DPI).contains(&dx) && (MIN_DPI..=MAX_DPI).contains(&dy) =>
-        {
-            (dx, dy)
-        }
-        _ => (DEFAULT_DPI, DEFAULT_DPI),
-    };
+    let (dpi_x, dpi_y) = dpi_or_default(raw_dpi);
 
     Ok(ImageInfo {
         format,
@@ -182,7 +184,7 @@ pub fn probe_reader<R: BufRead + Seek>(mut reader: R) -> Result<ImageInfo, Probe
 }
 
 /// Scans PNG chunks from `reader` by seeking over chunk data to locate `pHYs` before `IDAT`.
-fn find_png_phys_dpi<R: Read + Seek>(reader: &mut R) -> Option<(u32, u32)> {
+fn find_png_phys_dpi<R: BufRead + Seek>(reader: &mut R) -> Option<(u32, u32)> {
     reader.rewind().ok()?;
     let mut magic = [0u8; 8];
     reader.read_exact(&mut magic).ok()?;
@@ -204,8 +206,8 @@ fn find_png_phys_dpi<R: Read + Seek>(reader: &mut R) -> Option<(u32, u32)> {
                 let ppu_y = u32::from_be_bytes(phys_data.get(4..8)?.try_into().ok()?);
                 let unit = *phys_data.get(8)?;
                 if unit == 1 && ppu_x > 0 && ppu_y > 0 {
-                    let dpi_x = (f64::from(ppu_x) * 0.0254).round() as u32;
-                    let dpi_y = (f64::from(ppu_y) * 0.0254).round() as u32;
+                    let dpi_x = (f64::from(ppu_x) * METRES_PER_INCH).round() as u32;
+                    let dpi_y = (f64::from(ppu_y) * METRES_PER_INCH).round() as u32;
                     if dpi_x > 0 && dpi_y > 0 {
                         return Some((dpi_x, dpi_y));
                     }
@@ -218,10 +220,34 @@ fn find_png_phys_dpi<R: Read + Seek>(reader: &mut R) -> Option<(u32, u32)> {
             break;
         }
 
-        let skip_bytes = i64::from(length).checked_add(4)?;
-        reader.seek(std::io::SeekFrom::Current(skip_bytes)).ok()?;
+        skip_bytes(reader, u64::from(length) + 4).ok()?;
     }
     None
+}
+
+/// Moves `reader` forward by `count` bytes. Bytes already in the buffer are consumed, because
+/// `BufReader::seek` throws its buffer away: with a seek per chunk, a PNG of many small chunks
+/// before `IDAT` costs a fresh read of the buffer for every chunk, in the main process.
+fn skip_bytes<R: BufRead + Seek>(reader: &mut R, count: u64) -> std::io::Result<()> {
+    /// Above this, the rest of a chunk is sought over rather than read.
+    const SEEK_OVER: u64 = 64 * 1024;
+    let mut remaining = count;
+    while remaining > 0 {
+        if remaining > SEEK_OVER {
+            let offset = i64::try_from(remaining).map_err(std::io::Error::other)?;
+            reader.seek(std::io::SeekFrom::Current(offset))?;
+            return Ok(());
+        }
+        let buffered = reader.fill_buf()?.len();
+        if buffered == 0 {
+            // The end of the file: the next header read fails and ends the search.
+            return Ok(());
+        }
+        let step = usize::try_from(remaining).map_or(buffered, |r| r.min(buffered));
+        reader.consume(step);
+        remaining -= step as u64;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -277,8 +303,8 @@ fn parse_jfif_dpi(bytes: &[u8]) -> Option<(u32, u32)> {
                     match unit {
                         1 => return Some((u32::from(x_density), u32::from(y_density))),
                         2 => {
-                            let dpi_x = (f64::from(x_density) * 2.54).round() as u32;
-                            let dpi_y = (f64::from(y_density) * 2.54).round() as u32;
+                            let dpi_x = (f64::from(x_density) * CM_PER_INCH).round() as u32;
+                            let dpi_y = (f64::from(y_density) * CM_PER_INCH).round() as u32;
                             if dpi_x > 0 && dpi_y > 0 {
                                 return Some((dpi_x, dpi_y));
                             }
@@ -351,34 +377,40 @@ fn parse_exif_dpi(tiff: &[u8]) -> Option<(u32, u32)> {
         }
     }
 
-    let (x_num, x_den) = x_res?;
-    let (y_num, y_den) = y_res?;
-    if x_den == 0 || y_den == 0 {
-        return None;
-    }
-    let unit = res_unit.unwrap_or(2);
-    match unit {
-        2 => {
-            let dpi_x = (f64::from(x_num) / f64::from(x_den)).round() as u32;
-            let dpi_y = (f64::from(y_num) / f64::from(y_den)).round() as u32;
-            if dpi_x > 0 && dpi_y > 0 {
-                Some((dpi_x, dpi_y))
-            } else {
-                None
-            }
+    resolution_dpi(x_res?, y_res?, res_unit.unwrap_or(RESOLUTION_UNIT_INCH))
+}
+
+/// The inch of TIFF's and EXIF's `ResolutionUnit`, which is also its default.
+pub(crate) const RESOLUTION_UNIT_INCH: u16 = 2;
+/// The centimetre of `ResolutionUnit`.
+const RESOLUTION_UNIT_CM: u16 = 3;
+
+/// The dpi of a TIFF or EXIF resolution, given as numerator and denominator per axis in the
+/// unit `unit`. `None` for an unknown unit, a zero denominator, or a value that rounds to 0.
+pub(crate) fn resolution_dpi(x: (u32, u32), y: (u32, u32), unit: u16) -> Option<(u32, u32)> {
+    let inches_per_unit = match unit {
+        RESOLUTION_UNIT_INCH => 1.0,
+        RESOLUTION_UNIT_CM => CM_PER_INCH,
+        _ => return None,
+    };
+    let dpi = |(num, den): (u32, u32)| {
+        if den == 0 {
+            return None;
         }
-        3 => {
-            let dpcm_x = f64::from(x_num) / f64::from(x_den);
-            let dpcm_y = f64::from(y_num) / f64::from(y_den);
-            let dpi_x = (dpcm_x * 2.54).round() as u32;
-            let dpi_y = (dpcm_y * 2.54).round() as u32;
-            if dpi_x > 0 && dpi_y > 0 {
-                Some((dpi_x, dpi_y))
-            } else {
-                None
-            }
+        let dpi = (f64::from(num) / f64::from(den) * inches_per_unit).round() as u32;
+        (dpi > 0).then_some(dpi)
+    };
+    Some((dpi(x)?, dpi(y)?))
+}
+
+/// `dpi` when both axes are within [`MIN_DPI`]..=[`MAX_DPI`], else [`DEFAULT_DPI`] for both
+/// (design §4.1).
+pub(crate) fn dpi_or_default(dpi: Option<(u32, u32)>) -> (u32, u32) {
+    match dpi {
+        Some((x, y)) if (MIN_DPI..=MAX_DPI).contains(&x) && (MIN_DPI..=MAX_DPI).contains(&y) => {
+            (x, y)
         }
-        _ => None,
+        _ => (DEFAULT_DPI, DEFAULT_DPI),
     }
 }
 
@@ -398,8 +430,8 @@ fn parse_bmp_dpi(bytes: &[u8]) -> Option<(u32, u32)> {
     if xpels_per_meter <= 0 || ypels_per_meter <= 0 {
         return None;
     }
-    let dpi_x = (f64::from(xpels_per_meter) * 0.0254).round() as u32;
-    let dpi_y = (f64::from(ypels_per_meter) * 0.0254).round() as u32;
+    let dpi_x = (f64::from(xpels_per_meter) * METRES_PER_INCH).round() as u32;
+    let dpi_y = (f64::from(ypels_per_meter) * METRES_PER_INCH).round() as u32;
     if dpi_x > 0 && dpi_y > 0 {
         Some((dpi_x, dpi_y))
     } else {
@@ -433,6 +465,7 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::error::ErrorCode;
 
     const FIXTURES_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 
@@ -699,7 +732,7 @@ mod tests {
 
         let err = probe_reader(Cursor::new(header)).unwrap_err();
         assert_eq!(err, ProbeError::TooLarge);
-        assert_eq!(err.code(), "TooLarge");
+        assert_eq!(err.code(), ErrorCode::TooLarge);
         assert_eq!(err.detail().as_deref(), Some("80,000,000"));
     }
 
@@ -708,8 +741,41 @@ mod tests {
         let path = Path::new(FIXTURES_DIR).join("does_not_exist.png");
         let err = probe(&path).unwrap_err();
         assert_eq!(err, ProbeError::ReadFailed);
-        assert_eq!(err.code(), "ReadFailed");
+        assert_eq!(err.code(), ErrorCode::ReadFailed);
         assert_eq!(err.detail(), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_failed_on_a_named_pipe_without_blocking() {
+        let dir = std::env::temp_dir().join(format!("pdfconv-probe-fifo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let fifo = dir.join("pipe.png");
+        let _ = std::fs::remove_file(&fifo);
+        let made = std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("run mkfifo");
+        assert!(made.success(), "mkfifo failed");
+
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let path = fifo.clone();
+        // Opening a pipe blocks until a writer comes, so a probe that opened it would not answer.
+        std::thread::spawn(move || {
+            let _ = sender.send(probe(&path));
+        });
+        let result = receiver.recv_timeout(std::time::Duration::from_secs(10));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            result.expect("probe of a named pipe blocked").unwrap_err(),
+            ProbeError::ReadFailed
+        );
+    }
+
+    #[test]
+    fn read_failed_on_a_folder() {
+        let err = probe(Path::new(FIXTURES_DIR)).unwrap_err();
+        assert_eq!(err, ProbeError::ReadFailed);
     }
 
     #[test]
@@ -778,6 +844,53 @@ mod tests {
         let probed = probe_reader(Cursor::new(png)).expect("probe png with 70 KiB chunk");
         assert_eq!(probed.dpi_x, 300);
         assert_eq!(probed.dpi_y, 300);
+    }
+
+    /// Counts the reads and seeks that reach the underlying reader.
+    struct CountingReader {
+        inner: Cursor<Vec<u8>>,
+        reads: usize,
+        seeks: usize,
+    }
+
+    impl Read for CountingReader {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.reads += 1;
+            self.inner.read(buf)
+        }
+    }
+
+    impl Seek for CountingReader {
+        fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
+            self.seeks += 1;
+            self.inner.seek(pos)
+        }
+    }
+
+    #[test]
+    fn png_phys_search_reads_small_chunks_from_the_buffer() {
+        // pHYs after 10,000 empty chunks: 120 KB, which a BufReader reads in 15 refills.
+        let full = make_png_with_phys(11811, 11811, 1);
+        let ihdr_end = 8 + 25;
+        let mut png = full[..ihdr_end].to_vec();
+        for _ in 0..10_000 {
+            png.extend_from_slice(&0u32.to_be_bytes());
+            png.extend_from_slice(b"zzZz");
+            png.extend_from_slice(&crc32_simple(b"zzZz").to_be_bytes());
+        }
+        png.extend_from_slice(&full[ihdr_end..]);
+
+        let mut reader = std::io::BufReader::new(CountingReader {
+            inner: Cursor::new(png),
+            reads: 0,
+            seeks: 0,
+        });
+        assert_eq!(find_png_phys_dpi(&mut reader), Some((300, 300)));
+        let counts = reader.get_ref();
+        // A seek per chunk would be 10,000 seeks and refills; the one seek is the rewind at
+        // the start.
+        assert!(counts.seeks <= 1, "{} seeks", counts.seeks);
+        assert!(counts.reads <= 20, "{} reads", counts.reads);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::protocol::{Request, Response, read_message, write_message};
+use crate::protocol::{Request, Response, WorkerCode, read_message, write_message};
 
 /// Why a request to a worker failed.
 #[derive(Debug)]
@@ -20,15 +20,15 @@ pub enum WorkerError {
     Crashed,
     /// The worker did not answer in time and was killed.
     Timeout,
-    /// The worker answered with an error (a code of design §6.6).
+    /// The worker answered with an error.
     Remote {
-        code: String,
+        code: WorkerCode,
         detail: Option<String>,
     },
     /// A source PDF of an `Organize` request could not be used (design
     /// organize §3). The worker is still usable.
     SourceFailed {
-        code: String,
+        code: WorkerCode,
         detail: Option<String>,
         /// Index of the source in the request.
         source: u32,
@@ -60,6 +60,12 @@ pub const ORGANIZE_STEP_TIMEOUT: Duration = Duration::from_secs(120);
 /// How often [`WorkerProcess::request_stream`] checks whether to cancel while
 /// it waits for an answer; this bounds how late a cancellation takes effect.
 pub const CANCEL_POLL_INTERVAL: Duration = Duration::from_millis(100);
+
+/// Variables every worker starts with. onnxruntime's official Linux build starts its 1DS
+/// telemetry when the library creates its environment, which writes under the home folder and
+/// connects to Microsoft; only this variable, read before the library is loaded, stops it, and
+/// the worker cannot set it on itself without `unsafe` (NFR-01, design §8.5).
+const WORKER_ENV: [(&str, &str); 1] = [("ORT_DISABLE_TELEMETRY", "1")];
 
 /// An intermediate answer of a streamed request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +106,7 @@ impl WorkerProcess {
     {
         let mut child = Command::new(program)
             .args(args)
+            .envs(WORKER_ENV)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

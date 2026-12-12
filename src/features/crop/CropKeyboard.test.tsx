@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   A4,
   areaRows,
-  boxPt,
+  expectBox,
   candidate,
   drawFromTo,
   toggleCandidates,
@@ -90,15 +90,6 @@ async function drawAreas(count: number) {
 
 function press(element: Element, key: string, init: KeyboardEventInit = {}) {
   return fireEvent.keyDown(element, { key, ...init });
-}
-
-function expectBox(
-  element: HTMLElement,
-  expected: readonly [number, number, number, number],
-) {
-  boxPt(element).forEach((value, index) => {
-    expect(value).toBeCloseTo(expected[index], 3);
-  });
 }
 
 describe("what the keyboard reaches", () => {

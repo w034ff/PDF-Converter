@@ -54,18 +54,20 @@
 | PDF の描画 | `pdfium-render` + bblanchon/pdfium-binaries（版を固定、§8） | スパイクで決定。暗号化された PDF を開ける、速い |
 | PDF の書き出し | `krilla`（`raster-images` 機能） | スパイクで決定。JPEG を再圧縮せずに入れられる、純 Rust |
 | PDF の暗号化 | `lopdf`（既定の機能なし）、`getrandom` | krilla も pdfium も暗号化した PDF を書けないため（§4.3.1）。純 Rust で、AES-256（revision 6）を持つ |
+| deflate の圧縮と展開 | `flate2` の `zlib-rs` 機能（`crates/core` の直接の依存） | krilla・lopdf・png・tiff が使う flate2 の後ろ盾を、既定の `miniz_oxide` から `zlib-rs` に替える。画像 → PDF の時間のほとんどは krilla の画素の圧縮で、同じレベルのまま速くなる。純 Rust。krilla は既定の後ろ盾を使い、替えたい側が自分で機能を足す方針（krilla の PR #390） |
 | 画像の読み込み | `image`（png、jpeg、webp、bmp 機能のみ） | 寸法・EXIF の向きの取得、BMP の読み込み、PDF → 画像の PNG / JPEG / WebP の書き出し |
 | TIFF の読み込み | `tiff`（deflate、fax、jpeg、lzw 機能のみ） | `image` は TIFF の最初のページしか読まないため（§4.1.1）。純 Rust で、ファクスの G4 も読める |
-| レイアウトの解析（切り出しの候補） | PP-DocLayout_plus-L（PaddlePaddle、Apache-2.0）を int8 に量子化したもの（§8.5）を、onnxruntime 1.26.0（Microsoft の公式のビルド、MIT）で動かす。Rust からは `ort`（`=2.0.0-rc.15`、`load-dynamic`、`api-26`） | 埋め込み画像の下調べ（2026-10-16）で、図・グラフ・表の 87 % の範囲が合い（論文・白書は 99 %）、int8 でも元のモデルとの一致が 99.7 %、ファイルは 130 MB から 34 MB になった。より小さい PP-DocLayout-M・S は 4 割前後を取りこぼした。`ort` は ocr-bench（OCR の検証）と同じ版で、同じ入力で Python の onnxruntime と同じ箱を出した |
+| レイアウトの解析（切り出しの候補） | PP-DocLayout_plus-L（PaddlePaddle、Apache-2.0）を int8 に量子化したもの（§8.5）を、onnxruntime 1.31.1（Microsoft の公式のビルド、MIT）で動かす。Rust からは `ort`（`=2.0.0-rc.15`、`load-dynamic`、`api-31`） | 埋め込み画像の下調べ（2026-10-16）で、図・グラフ・表の 87 % の範囲が合い（論文・白書は 99 %）、int8 でも元のモデルとの一致が 99.7 %、ファイルは 130 MB から 34 MB になった。より小さい PP-DocLayout-M・S は 4 割前後を取りこぼした。`ort` は ocr-bench（OCR の検証）と同じ版で、同じ入力で Python の onnxruntime と同じ箱を出した |
 | 並列処理 | `std::thread` とチャネル | ワーカーはプロセスなので、スレッドプールのライブラリは要らない |
 | 一時ファイル | `tempfile` | 原子的な保存（§6.5） |
-| IPC 型共有 | `ts-rs` | SVG Tracer と同じ |
+| IPC 型共有 | `ts-rs` | SVG Tracer と同じ。エラーコードの列挙（`ErrorCode`）はワーカーも使うため `crates/core` に置き、`crates/core` は `serde` と、機能 `ts` の先の任意の依存として `ts-rs` を持つ（`src-tauri` だけが `ts` を有効にする） |
 | フロントエンド | React + TypeScript + Vite、素の CSS + CSS カスタムプロパティ | SVG Tracer と同じ。部品と仕組みを流用する |
+| フォント | IBM Plex Sans JP、IBM Plex Mono（npm の `@ibm/plex-sans-jp`・`@ibm/plex-mono`、SIL OFL 1.1） | アプリに同梱する（§10.3）。英字が同じ一族で、等幅とそろう |
 | フロントエンドのテスト | Vitest + Testing Library + jsdom、`@tauri-apps/api/mocks` | SVG Tracer と同じ |
 | ライセンス | `cargo-about`、`cargo-deny`、`license-checker-rseidelsohn`、pdfium の同梱ライセンス（§8.3） | NFR-05 |
 
 - ライブラリは実装開始時点の最新安定版とし、`Cargo.lock` と `package-lock.json` をコミットして固定する。
-- `pdfium-render` の pdfium の API の版を選ぶ機能（`pdfium_NNNN`）は、同梱する pdfium の版以下で最も新しいものを明示する（2026-11 時点では、同梱の 8125 に対して `pdfium_7881`。スパイクはこの組み合わせで動いた）。`pdfium_latest` は使わない（crate の更新で API の版が同梱の pdfium より新しくならないようにするため）。
+- `pdfium-render` の pdfium の API の版を選ぶ機能（`pdfium_NNNN`）は、同梱する pdfium の版以下で最も新しいものを明示する（2026-12 時点では、同梱の 8179 に対して `pdfium_8125`。スパイクはこの組み合わせで動いた）。`pdfium_latest` は使わない（crate の更新で API の版が同梱の pdfium より新しくならないようにするため）。
 - Tauri のプラグインは `tauri-plugin-dialog` だけを使い、Rust 側からだけ呼ぶ（§9）。
 - `ort` はリリース候補の版（2.0.0-rc）しかない（2026-10 時点）。版を `=` で固定し、安定版が出たら §9 の依存の入手経路の規則（公開から 7 日）で移る。onnxruntime は実行時に読み込み（`load-dynamic`）、`ort` の既定のビルド時の取得（pyke の配布物）は使わない（§8.5 で版とハッシュを固定して取得するため）。
 
@@ -87,7 +89,7 @@
 │   │   ├── naming.rs         出力名の決定（§6.4）
 │   │   ├── region.rs         切り出しの範囲の幾何（座標、行の判定と番号、写真の範囲との一致。§4.6、§6.4）。crates/worker の layout.rs も写真との一致に使う
 │   │   ├── thumbnail.rs      画像の一覧のサムネイル（§6.1）
-│   │   └── error.rs
+│   │   └── error.rs          エラーコード（`ErrorCode`。§6.6）と、画像の読み込み・PDF の書き出しのエラー
 │   ├── examples/
 │   │   ├── gen_fixtures.rs   フィクスチャの生成（§11.1）
 │   │   └── write_pdfa_samples.rs / write_encrypted_samples.rs   手で確かめる PDF/A・パスワード付きの見本（§11.2）
@@ -95,7 +97,7 @@
 ├── crates/worker/            ワーカー（pdfium を使う唯一の crate）。パッケージ名は pdfconv-worker
 │   ├── src/
 │   │   ├── lib.rs            ワーカーとして起動する印（`WORKER_FLAG`）と、ページの数・描画の上限などの定数
-│   │   ├── protocol.rs       メッセージの型と読み書き（メインプロセスと共有）
+│   │   ├── protocol.rs       メッセージの型と読み書き（メインプロセスと共有）。失敗の応答のコードの型（`WorkerCode`）もここ
 │   │   ├── server.rs         ワーカーの本体（§5）
 │   │   ├── image.rs          画像の確かめとサムネイル（§5.1、§6.1、§6.2）
 │   │   ├── crop.rs           切り出しの範囲の描画、埋め込み画像の一覧、重なりの判定（§4.6）
@@ -110,7 +112,7 @@
 │   │   ├── main.rs           `--pdf-worker` なら worker を実行、それ以外はアプリ
 │   │   ├── lib.rs            アプリの起動、共有の状態、D&D の振り分け（§7.2）
 │   │   ├── commands.rs       IPC コマンド（§7）
-│   │   ├── error.rs          エラーコードと、IPC での形（§6.6）
+│   │   ├── error.rs          エラーコードの IPC での形（`IpcError`。§6.6）
 │   │   ├── items.rs          ファイルの ID の表と一覧の項目
 │   │   ├── worker_pool.rs    ワーカーの数の管理と貸し出し（§5.2）。1 つのワーカーの扱いは crates/worker の client.rs
 │   │   ├── decode_budget.rs  画像のデコードのメモリの予算（§5.3）
@@ -138,7 +140,7 @@
 │   ├── features/pdf-to-images/
 │   ├── features/crop/
 │   ├── features/about/
-│   ├── features/items/、job/、output/、settings/、shortcuts/   タブをまたいで使う処理（D&D、変換の実行と下部バー、保存先、設定の保存、ブラウザのショートカットの無効化）
+│   ├── features/items/、job/、output/、settings/、shortcuts/   タブをまたいで使う処理（一覧への追加と削除、D&D、変換の実行と下部バー、保存先、設定の保存、ブラウザのショートカットの無効化）
 │   ├── components/           一覧、切り替えボタン、進捗など
 │   ├── state/                画面の状態（§10.2）
 │   ├── ipc/、ipc/generated/
@@ -185,7 +187,7 @@
 - 透過（`ExtraSamples`）: 1 つ目の追加の値が `UnassociatedAlpha`（2）ならそのまま、`AssociatedAlpha`（1）なら色を透過の値で割り戻して（透過が 0 の画素は色も 0）、透過として扱う。`Unspecified`（0）の追加の値は透過ではない別のデータなので、捨てて不透明として扱う。2 つ目以降の追加の値も捨てる。
 - 向き: `Orientation`（274）の 1〜8 を、EXIF の向きと同じ 8 通りとして扱う（§4.3 の変換行列）。値がない・範囲の外なら向きなし。ページごとに読む。
 - 解像度: `XResolution`・`YResolution` と `ResolutionUnit`（2 はインチ、3 はセンチメートル、省略はインチ。1（単位なし）は不明として扱う）から、§4.1 の規則で `dpi_x`・`dpi_y` を決める。ページごとに読む。
-- 色のプロファイル（`ICCProfile`、34675）は、そのページの画像の色として PDF に入れる（NFR-01 の「見た目に要る情報」）。色の種類（グレーと RGB）と合わないプロファイルは入れない。ほかのタグ（EXIF・GPS の IFD、XMP（700）、IPTC（33723）、`ImageDescription`・`Artist`・`DateTime`・`Software` など）は、画素から PDF の画像を作るので、何もしなくても PDF に入らない。
+- 色のプロファイル（`ICCProfile`、34675）は、そのページの画像の色として PDF に入れる（NFR-01 の「見た目に要る情報」）。色の種類（グレーと RGB）と合わないプロファイルと、ICC の見出し（`acsp` の署名と、タグに収まる長さ）を持たないプロファイルは入れない。krilla は中身を読まずに埋め込むので、壊れたプロファイルが PDF（PDF/A を含む）に壊れた `ICCBased` の色として入るため。ほかのタグ（EXIF・GPS の IFD、XMP（700）、IPTC（33723）、`ImageDescription`・`Artist`・`DateTime`・`Software` など）は、画素から PDF の画像を作るので、何もしなくても PDF に入らない。
 - 画素の読み込みは、展開の大きさに `MAX_IMAGE_PIXELS` から決めた上限を掛けて行う。ヘッダーの寸法と合わない圧縮のデータで、上限を超えて展開しないため。
 
 ### 4.2 ページの大きさと配置（FR-02）
@@ -216,9 +218,9 @@
 - 1 つの画像を 1 ページにする（TIFF はページごとに 1 ページ）。結合では一覧の順にページを並べ、TIFF の中のページはその位置にまとめて順に並べる。
 - JPEG は、メタデータの区切りを外したバイト列を、そのまま画像のデータとして入れる（`DCTDecode`）。画像のデータ（量子化表、ハフマン表、フレーム、スキャン）には触れないので再圧縮はなく、CMYK の JPEG もそのまま入る。ICC を持たない CMYK の JPEG は、色の決まりがないので、PDF のビューアー（印刷の CMYK として直す）と画像のビューアー（素朴な計算で直す）とで違う色に見えることがある。どちらも誤りではなく、ICC を持つものは同じ色になる。krilla はファイル全体を画像のデータとして使うので、外さないと EXIF の位置情報などが PDF に残る（NFR-01）。
   - 外すもの: APP1（EXIF、XMP）、APP13（IPTC、Photoshop）、COM、ICC 以外の APP2（MPF など）、Adobe 以外の APP14、そのほかの APPn、JFIF 以外の APP0（JFXX）、EOI より後ろのデータ（モーションフォトの動画、MPF の 2 枚目以降の画像など）。JFIF（APP0）は残し、埋め込みの縮小画像は寸法を 0 にして除く。
-  - 残すもの: JFIF の密度、ICC（APP2 の `ICC_PROFILE`）、Adobe（APP14。CMYK と YCCK の色の変換に要る）、メタデータでない区切りすべて。
+  - 残すもの: JFIF の密度、ICC（APP2 の `ICC_PROFILE`。つなげたプロファイルが §4.1.1 の TIFF と同じ ICC の見出しを持つときだけ。持たないものは、壊れた `ICCBased` の色として PDF に入るので外す。つなげ方は krilla の JPEG の読み込み（zune-jpeg）と同じで、走査（SOS）より前の区切りを順番の番号で並べ、番号の抜け・重なり・数の食い違いがあれば、つなげられないとして外す）、Adobe（APP14。CMYK と YCCK の色の変換に要る）、メタデータでない区切りすべて。
   - EXIF は向きも含めて全部外す。向きと解像度は §4.1 の `probe` が元のバイト列から読み、向きはページの変換行列で表すので、画像の中に残す必要がない。外すのは `probe` のあと。
-  - 区切りの処理は、Metadata Cleaner（同じ作者の別のアプリ、MIT）の `crates/core/src/jpeg.rs` の `parse` と `strip` を `crates/core` に写して使う（向きと解像度だけの EXIF を作り直す部分は要らないので、`strip` には残す EXIF を渡さない）。依存にしないのは、git の依存を `deny.toml` の `[sources]` で禁じていることと、Metadata Cleaner の core が PDF Converter に要らない crate（`kamadak-exif`、`serde`、`ts-rs`）を持つため。
+  - 区切りの処理は、Metadata Cleaner（同じ作者の別のアプリ、MIT）の `crates/core/src/jpeg.rs` の `parse` と `strip` を `crates/core` に写して使う（向きと解像度だけの EXIF を作り直す部分は要らないので、`strip` には残す EXIF を渡さない）。依存にしないのは、git の依存を `deny.toml` の `[sources]` で禁じていることと、Metadata Cleaner の core が PDF Converter に要らない crate（`kamadak-exif`）を持つため。
   - 区切りを読めない JPEG（SOI がない、長さが壊れている、EOI に届かないなど）は、`image` で画素が読めても `DecodeFailed` とし、その画像をページに加えない。外せないまま元のバイト列を入れることはしない。
 - PNG と WebP は、画素を変えずに可逆の圧縮で入れ、透過を保つ。16 ビットの PNG は 16 ビットのまま入れる。
 - BMP は §4.1 の RGBA を入れる。
@@ -305,7 +307,7 @@
 - **前処理**: ページを長い辺 `LAYOUT_RENDER_LONG_SIDE` で白の背景に描き（PDF → 画像と同じ pdfium の描画）、モデルの入力の大きさに縮める（縦横比は保たない）。PaddleX の既定（PIL の bicubic）と縮め方と描画のエンジンの版は違うが、試作で Python の結果との一致は 99.0 %、目で全部が合うと判定した 15 本では 100 % だった。
 - **後処理**: 出力の各行（種類、スコア、左上と右下の座標。描いた画像の画素）から、種類が `image`・`chart`・`table` で、スコアが `LAYOUT_SCORE_MIN` 以上のものを残す。`LAYOUT_SCORE_MIN` は、int8 にしたモデルで元のモデル（しきい値 0.5）と箱が最もよく一致した値。箱は描いた画像の範囲で切り詰める。重なりは PaddleX の `layout_nms` と同じく、同じ種類で IoU が `LAYOUT_NMS_SAME_CLASS_IOU` 以上、違う種類で `LAYOUT_NMS_ANY_CLASS_IOU` 以上のとき、スコアの低い方を除く（スコアの高い順に見て、残したどれかと重なる箱を除く）。重なりの判定は、種類で絞る前に、スコアが `LAYOUT_SCORE_MIN` 以上のすべての種類（文章や見出しを含む 20 種類）の箱で行う（試作の比べ方と同じ）。短い辺が `LAYOUT_MIN_SIDE_PT` 未満の箱も除く。下調べの 36 本で、これより小さい箱はほとんどがアイコン・番号・ロゴだった。少し大きい箱にはアイコン・QR コードとカタログの小さな絵が混ざるので、そこまでは除かない（候補は押すまで範囲に入らない）。
 - **種類**: `chart` はグラフ、`table` は表。`image` は、埋め込み画像（§4.6 の一覧）の枠（見える範囲）と IoU が `PHOTO_MATCH_IOU` 以上のものがあれば、その画像の写真の範囲（枠はモデルの箱でなく画像の枠）にし、なければ図（図形で描かれた絵）にする。1 つの埋め込み画像に 2 つ以上の箱が一致したときは、スコアの最も高い箱だけを写真にし、ほかは除く（同じ範囲の候補を 2 つ出さないため）。候補はスコアの高い順に返す。写真の候補のスコアはモデルの箱のスコア。下調べでは IoU は 0.9 以上に山があるが、それより低い所にも散らばった（キャプションを含む箱など）。下げると、写真を含む図解が写真だけに縮むおそれがあるので、高めに置く（下回った写真は図として dpi で描かれる）。埋め込み画像の一覧は `image` の箱があるページでだけ求める（一覧が失敗すると解析の全体が失敗するので、要らないページでグラフと表の候補まで失わないため）。
-- **セッション**: 最適化は最大、スレッドは `LAYOUT_THREADS` と論理 CPU 数 − 1 の小さい方、プールのスレッドの空回りを止める（止めないと同じ検出器が約 4 倍遅く出た（ocr-bench））。
+- **セッション**: 最適化は最大、スレッドは `LAYOUT_THREADS` と論理 CPU 数 − 1 の小さい方、プールのスレッドの空回りを止める（止めないと同じ検出器が約 4 倍遅く出た（ocr-bench））。CPU のアリーナ（onnxruntime が確保した最大の大きさをセッションの間抱え続ける仕組み）は使わない。ワーカーは解析のあとも同じプロセスで描画や整理を続け、抱えた分が `WORKER_MEMORY_LIMIT` の中でほかの要求の余地を狭めるため。アリーナを切っても速さはほとんど変わらない。
 モデルは最初の解析のときに読み込み（約 0.5 秒、読み込み直後のメモリ約 365 MB）、そのワーカーが終わるまで持つ。
 - **速さとメモリ（試作）**: 推論は 1 ページ 0.42 秒（元のモデル、Python、6 コアに固定）、int8 で 0.58 秒、Windows の `ort` で 0.62 秒（コアの固定なし）。Python でのピークのメモリは 0.56 GB。Rust のワーカーでのメモリは測っていない（作業計画のタスクで `WORKER_MEMORY_LIMIT` に収まることを確かめる）。
 - **使えないとき**: onnxruntime かモデルを読み込めない（配布物が壊れている）ときは `LayoutUnavailable`（§6.6）。その PDF を開いている間は候補を出さず、手で選ぶ範囲と写真の範囲は使える（FR-09）。
@@ -428,6 +430,7 @@ SVG Tracer の §5.3 と同じ規則にする。
 
 - 候補名が「保存先のフォルダに既にある名前」または「この変換で割り当て済みの名前」と重なったら、`name (1).pdf`、`name (2).pdf` … と番号を付ける。PDF → 画像では `report_p1 (1).png` の形になる。
 - 重なりの判定は大文字小文字を区別しない。名前は**開始時に全件分まとめて決める**。
+- 出力名は UTF-8 で `MAX_FILE_NAME_BYTES`（255 バイト）以内にする。超えるときは、元の名前の部分の末尾を文字の境目で切り詰め、ページや範囲の番号、重なりの番号、拡張子は切らない。切り詰めて重なった名前には、上と同じく番号を付ける。ext4・APFS の上限は 255 バイト、NTFS は 255 文字（UTF-16）で、どの OS でもバイトで数えるのは、規則を 1 つにし、Windows で作った名前を Linux・macOS に移しても書けるようにするため。
 - 保存の瞬間に他のプロセスが同名のファイルを作っていたら、上書きせずに次の番号で保存し直す。
 - 純粋関数として `naming.rs` に置き、単体テストで網羅する。
 - 切り出し（FR-11）: `元の名前_p{ページ}_{番号}.{png|jpg|webp}`（例: `catalog_p03_2.png`）。ページの番号は PDF → 画像と同じく PDF のページ数の桁数で 0 を詰める。範囲の番号は、そのページで書き出す範囲を位置の順に並べて 1 から振り、そのページで書き出す範囲の数の桁数で 0 を詰める（9 個までは `1`〜`9`、10 個以上なら `01`〜）。範囲を選んだ順によらず、同じ範囲の組なら同じ名前になる。
@@ -486,7 +489,7 @@ IPC では `{ code, detail }` の形で返す（SVG Tracer §5.5 と同じ。型
 
 - 「対象のページなし」はエラーではなく、`job-item` の状態 `noPages` で表す（FR-04）。
 - 書き出す PDF のパスワードの誤り（使えない文字、長すぎる、2 回の入力が違う）は、画面がダイアログの中で示す（§10.1）。IPC のエラーコードは足さない。画面と同じ規則を Rust も確かめ（§4.3.1 の `OutputPassword`）、届いたら `InvalidParams` で拒む。
-- ワーカーが同梱の pdfium を読み込めないとき（ワーカー内のコード `PdfiumUnavailable`）は、IPC では `WorkerCrashed` として返す。配布物が壊れている場合にしか起きず、利用者に見せる文言は同じでよいため。
+- ワーカーが同梱の pdfium を読み込めないとき（ワーカー内のコード `PdfiumUnavailable`）は、IPC では `WorkerCrashed` として返す。配布物が壊れている場合にしか起きず、利用者に見せる文言は同じでよいため。このコードはこの表のコードではないので、`ErrorCode`（TypeScript の型にもなる）には入れず、ワーカーの応答のコードの型（`WorkerCode`）にだけ持つ。表にないコードの応答は読み込めず、クライアントは異常終了として扱う。
 - `TooLarge`、`TooManyPages` の `detail` には、Rust が上限の定数を 3 桁区切りの文字列にして入れる（上限の数値をフロントエンドに書き写さないため）。`TooManyPages` は、PDF では `MAX_PDF_PAGES`、TIFF では `MAX_TIFF_PAGES`。
 
 ### 6.7 設定の保存（FR-07、FR-10）
@@ -622,12 +625,13 @@ IPC では `{ code, detail }` の形で返す（SVG Tracer §5.5 と同じ。型
 ### 8.5 onnxruntime とレイアウトの解析のモデル（FR-11）
 
 - **取得**: `scripts/fetch-layout.ts` が、`scripts/layout-version.json` に置いた版と SHA-256 で次を取得・照合し、`src-tauri/onnxruntime/<os>/` と `src-tauri/layout-model/` に置く。`npm run pdfium:fetch` と同じく開発者・CI・release.yml が実行し、取得したものはコミットしない。アプリは通信しない（NFR-01）。
-  - onnxruntime: microsoft/onnxruntime の GitHub Releases の OS ごとのアーカイブから、ライブラリと `LICENSE`・`ThirdPartyNotices.txt` を取り出す。
+  - onnxruntime: このリポジトリの GitHub Releases に置いた OS ごとのアーカイブ（`onnxruntime-<版>` のタグ）から、ライブラリと `LICENSE`・`ThirdPartyNotices.txt` を取り出す。アーカイブは、Microsoft が NuGet に公開した `Microsoft.ML.OnnxRuntime` から、この 3 つだけを `scripts/repack-onnxruntime.py` で詰め直したもの（維持する人が版ごとに一度だけ実行し、Release に置く）。NuGet のパッケージの SHA-256 も `layout-version.json` に置き、スクリプトが読む前に照合する。中身は Microsoft のビルドのままで、Linux の 2 つのテキストだけ改行を LF にする（Microsoft の Linux 版の tgz と同じ）。microsoft/onnxruntime の GitHub のリポジトリが 404 を返して取れなくなったため、取得先を自分で持つ。
   - モデル: このリポジトリの GitHub Releases に置いた int8 のモデル（`layout-model-N` のタグ）。モデルの `LICENSE`（Apache-2.0 の全文）と改変の表示（`NOTICE`）は、Release には置かず `scripts/layout-model/` にコミットする（取得するものではなく、版ごとに変わらないため）。
 - **量子化**: int8 のモデルは `scripts/quantize-layout-model.py` で作る（維持する人が一度だけ実行し、Release に置く）。元は Hugging Face の `PaddlePaddle/PP-DocLayout_plus-L_onnx` で、コミットとハッシュを固定して照合する（固定の値と量子化の手順はスクリプトが正本）。ネットワークを切ったコンテナで実行する（外から来たモデルを読むため）。同じ版の onnxruntime なら、何度実行しても同じファイルになった（試作）。ビルドのたびに量子化しないのは、CI に Python と onnxruntime の量子化の道具を入れずに済ませるため。
 - **同梱**: pdfium と同じく、`tauri.<os>.conf.json` の `bundle.resources` で同梱し、`resource_dir()` から場所を求めてワーカーに渡す（§5.4）。インストーラーは、モデル（xz で約 23 MB）と onnxruntime（Windows の DLL は xz で約 4 MB）のぶん大きくなる。
 - **ライセンス**: `scripts/generate-licenses.ts` が、onnxruntime の `LICENSE`（MIT）と `ThirdPartyNotices.txt`、モデルの `LICENSE`（Apache-2.0）と改変の表示（「PaddlePaddle の PP-DocLayout_plus-L を int8 に量子化した」。どちらも `scripts/layout-model/`）を第三者ライセンス一覧に加える。版は `layout-version.json` から入れる。
-- **更新**: onnxruntime の版は、§8.4 の `pdfium-update.yml` と同じ月 1 回の確認に加える（新しい版があれば Issue を作る）。更新は手で行い、`ort` の `api-NN` 機能を合わせ、§11 のテストを通す。モデルの更新（新しい版のモデル）は、下調べと同じ比べ方で精度を確かめてから、`layout-model-N` を作って行う。
+- **遠隔計測**: 公式のビルドは遠隔計測を持ち、既定で動く（NFR-01 に反する）。Linux 版は 1.29 から 1DS を含み、onnxruntime が環境を作るときに、ホームの下（`~/.cache/Microsoft/DeveloperTools/.onnxruntime/`）に端末の ID などを書き、Microsoft に接続しに行く。止められるのは、ライブラリを読み込む前に環境変数 `ORT_DISABLE_TELEMETRY=1` があるときだけで、C API の `DisableTelemetryEvents` では止まらない。ワーカーは自分の環境を変えられない（`std::env::set_var` は `unsafe` で、ワークスペースで禁じている）ので、メインプロセスがワーカーを起こすときに渡す（`client.rs` の `WorkerProcess::spawn`）。Windows 版は ETW のプロバイダーを Microsoft の遠隔計測として登録し、`DisableTelemetryEvents` を呼ぶまで事象を出すので、ワーカーは環境を作るときに `with_telemetry(false)` を指定する。Linux で `Detect` のあとにホームの下に何も作られないことを試験で確かめる（`crates/worker/tests/layout.rs`）。
+- **更新**: onnxruntime の版は、§8.4 の `pdfium-update.yml` と同じ月 1 回の確認に加える（NuGet に新しい安定版があれば Issue を作る）。更新は手で行い、NuGet のパッケージを落として `scripts/repack-onnxruntime.py` で詰め直し、`onnxruntime-<版>` の Release を作る。`ort` の `api-NN` 機能を合わせ、§11 のテストを通す。リリースノートと同梱の `Privacy.md` で遠隔計測の変更を確かめ、Windows ではネットワークの接続とファイルの書き込みが出ないことを Process Monitor で確かめる。モデルの更新（新しい版のモデル）は、下調べと同じ比べ方で精度を確かめてから、`layout-model-N` を作って行う。
 
 ## 9. セキュリティ（NFR-01）
 
@@ -718,7 +722,7 @@ SVG Tracer §8.3、§8.4 と同じ（`useReducer` と Context、`ja.ts` を基�
 - アクセントの色は「オンになっているもの」（チェックの入った箱、選んだ形式のボタン）に使い、一覧の選んでいる行の地は灰色にする。
 - キーボードのフォーカスの枠は、すべての部品で同じ形にする（WebView2 の既定の枠はテーマの色に従わず、ダークで見えにくいため）。枠の色は文字の色にする（アクセントは「選んでいる・オンである」を表す色で、枠までアクセントだと選択と見分けにくいため）。切り出しのページの上の枠だけは、テーマによらず濃い色にする（ページはダークでも白く、ダークの文字の色では見えないため）。枠は部品の外に離して描き、選んだボタン（アクセントの地）でも見分けられるようにする。切り抜かれて見えなくなる所（切り替えのボタンの外側の箱、ウィンドウの上端のタブ、`overflow: hidden` の端）では、枠が切れない描き方にする。
 - エラーの見せ方は 2 つだけにする。利用者の操作の失敗と、1 つだけの PDF が読み込めないとき（パスワード付きの PDF を除く）は `ErrorDisplay`（記号付きの赤い枠の帯）、入力欄や下部バーの 1 行のエラーは `.error-text`（赤の文字に「✕」）。灰色の `.hint` でエラーを出さない。追加のときに読み込めなかった項目は「読み込めません」とし、変換で失敗した項目の「失敗」と分ける。
-- フォントは SVG Tracer §8.5 と同じ（同梱しない）。
+- フォントは IBM Plex Sans JP（本文）と IBM Plex Mono（等幅）を同梱する（`styles/fonts.css`）。同梱しないと PC に入っているフォントで描かれ、PC ごとに見た目が変わるため（Windows では Noto Sans JP がなければ Yu Gothic UI になり、等幅の指定も使われない）。Plex Mono には和文がないので、等幅の和文は同じ一族の Plex Sans JP で描く。Windows の 11〜13 px の字が崩れないよう、hinted の woff2 を使う。読み込むのは使うウェイトだけ（本文・等幅とも 400・500・700）で、600 は使わない（日本語のウェイトは 1 つ約 2.3 MB あるため）。Plex Mono は字の幅が広いので、等幅の欄に入りきらない名前は省略記号で切る（整理の札では 13 字ほど）。
 
 ## 11. テスト
 

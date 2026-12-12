@@ -9,7 +9,9 @@ use tiff::decoder::{Decoder, Limits};
 use tiff::tags::Tag;
 
 use crate::error::{MAX_TIFF_PAGES, ProbeError};
-use crate::probe::{DEFAULT_DPI, ImageFormat, ImageInfo, MAX_DPI, MAX_IMAGE_PIXELS, MIN_DPI};
+use crate::probe::{
+    ImageFormat, ImageInfo, MAX_IMAGE_PIXELS, RESOLUTION_UNIT_INCH, dpi_or_default, resolution_dpi,
+};
 
 /// Custom image implementation for krilla using raw decoded TIFF channels.
 #[derive(Clone, Hash)]
@@ -49,6 +51,17 @@ impl CustomImage for CustomTiffImage {
     }
 }
 
+/// A decoder whose sample buffer is capped at the largest page design §4.1.1
+/// accepts. A supported page's raw samples never take more bytes per pixel than
+/// [`process_decoded_samples`] turns them into.
+fn limited_decoder<R: BufRead + Seek>(reader: R) -> Result<Decoder<R>, ProbeError> {
+    let mut limits = Limits::default();
+    limits.decoding_buffer_size = (MAX_IMAGE_PIXELS * MAX_DECODED_BYTES_PER_PIXEL) as usize;
+    Ok(Decoder::new(reader)
+        .map_err(|_| ProbeError::DecodeFailed)?
+        .with_limits(limits))
+}
+
 /// Probes a TIFF reader, reading only IFD metadata across all pages (design §4.1.1).
 ///
 /// Verifies:
@@ -58,10 +71,7 @@ impl CustomImage for CustomTiffImage {
 /// - Returns dimensions, orientation and resolution from the first page, and in
 ///   [`ImageInfo::decoded_bytes`] the pixel bytes of the largest page.
 pub fn probe_tiff<R: BufRead + Seek>(reader: &mut R) -> Result<ImageInfo, ProbeError> {
-    let mut decoder = Decoder::new(reader).map_err(|_| ProbeError::DecodeFailed)?;
-    let mut limits = Limits::default();
-    limits.decoding_buffer_size = (MAX_IMAGE_PIXELS * 8) as usize;
-    decoder = decoder.with_limits(limits);
+    let mut decoder = limited_decoder(reader)?;
 
     let mut page_count: u32 = 0;
     let mut first_page: Option<(u32, u32, Orientation, u32, u32)> = None;
@@ -308,31 +318,11 @@ fn read_tiff_dpi<R: Read + Seek>(decoder: &mut Decoder<R>) -> Result<(u32, u32),
     let unit: u16 = decoder
         .find_tag_unsigned(Tag::ResolutionUnit)
         .map_err(|_| ProbeError::DecodeFailed)?
-        .unwrap_or(2);
-
-    let raw_dpi = match (x_res, y_res, unit) {
-        (Some((x_num, x_den)), Some((y_num, y_den)), 2) if x_den > 0 && y_den > 0 => {
-            let dx = (f64::from(x_num) / f64::from(x_den)).round() as u32;
-            let dy = (f64::from(y_num) / f64::from(y_den)).round() as u32;
-            Some((dx, dy))
-        }
-        (Some((x_num, x_den)), Some((y_num, y_den)), 3) if x_den > 0 && y_den > 0 => {
-            let dx = ((f64::from(x_num) / f64::from(x_den)) * 2.54).round() as u32;
-            let dy = ((f64::from(y_num) / f64::from(y_den)) * 2.54).round() as u32;
-            Some((dx, dy))
-        }
-        _ => None,
-    };
-
-    let dpi = match raw_dpi {
-        Some((dx, dy))
-            if (MIN_DPI..=MAX_DPI).contains(&dx) && (MIN_DPI..=MAX_DPI).contains(&dy) =>
-        {
-            (dx, dy)
-        }
-        _ => (DEFAULT_DPI, DEFAULT_DPI),
-    };
-    Ok(dpi)
+        .unwrap_or(RESOLUTION_UNIT_INCH);
+    let raw_dpi = x_res
+        .zip(y_res)
+        .and_then(|(x, y)| resolution_dpi(x, y, unit));
+    Ok(dpi_or_default(raw_dpi))
 }
 
 /// Decodes all pages of a TIFF file into krilla `Image`s and layout `ImageInfo`s atomically.
@@ -356,10 +346,7 @@ where
     let total_pages = probed.page_count;
 
     reader.rewind().map_err(|_| ProbeError::ReadFailed)?;
-    let mut decoder = Decoder::new(reader).map_err(|_| ProbeError::DecodeFailed)?;
-    let mut limits = Limits::default();
-    limits.decoding_buffer_size = (MAX_IMAGE_PIXELS * 8) as usize;
-    decoder = decoder.with_limits(limits);
+    let mut decoder = limited_decoder(reader)?;
 
     let mut pages = Vec::with_capacity(total_pages as usize);
 
@@ -397,10 +384,7 @@ pub fn verify_tiff_pages<R: BufRead + Seek>(
     let total_pages = probe_tiff(reader)?.page_count;
 
     reader.rewind().map_err(|_| ProbeError::ReadFailed)?;
-    let mut decoder = Decoder::new(reader).map_err(|_| ProbeError::DecodeFailed)?;
-    let mut limits = Limits::default();
-    limits.decoding_buffer_size = (MAX_IMAGE_PIXELS * 8) as usize;
-    decoder = decoder.with_limits(limits);
+    let mut decoder = limited_decoder(reader)?;
 
     for page_idx in 0..total_pages {
         // Not `decode_single_page`: a krilla image starts compressing as soon as it is made.
@@ -412,6 +396,17 @@ pub fn verify_tiff_pages<R: BufRead + Seek>(
         }
     }
     Ok(())
+}
+
+/// Whether `data` is an ICC profile of `color_space` (design §4.1.1): a profile header (see
+/// [`crate::icc::has_profile_header`]) whose colour space is grey or RGB to match the page.
+fn icc_profile_fits(data: &[u8], color_space: ImageColorspace) -> bool {
+    let expected: &[u8; 4] = match color_space {
+        ImageColorspace::Luma => b"GRAY",
+        ImageColorspace::Rgb => b"RGB ",
+        _ => return false,
+    };
+    data.get(16..20) == Some(expected.as_slice()) && crate::icc::has_profile_header(data)
 }
 
 /// Decodes the current page IFD into a krilla `Image` and an `ImageInfo`.
@@ -449,15 +444,7 @@ fn read_page<R: Read + Seek>(
     let (color_space, bits_per_component, color_channel, alpha_channel) =
         process_decoded_samples(width, height, color_type, extra_sample_0, raw)?;
 
-    let filtered_icc = match (color_space, icc) {
-        (ImageColorspace::Luma, Some(data)) if data.len() >= 20 && &data[16..20] == b"GRAY" => {
-            Some(data)
-        }
-        (ImageColorspace::Rgb, Some(data)) if data.len() >= 20 && &data[16..20] == b"RGB " => {
-            Some(data)
-        }
-        _ => None,
-    };
+    let filtered_icc = icc.filter(|data| icc_profile_fits(data, color_space));
 
     let custom = CustomTiffImage {
         width,
@@ -481,6 +468,36 @@ fn read_page<R: Read + Seek>(
     };
 
     Ok((custom, info))
+}
+
+/// Expands grey samples of `bits` (1, 2 or 4) per pixel, packed from the high bit down with
+/// every row starting on a new byte, to one byte per pixel so that the largest
+/// sample becomes 255.
+fn expand_packed_gray(
+    data: &[u8],
+    width: u32,
+    height: u32,
+    bits: u8,
+) -> Result<Vec<u8>, ProbeError> {
+    let width = width as usize;
+    let height = height as usize;
+    let bits = usize::from(bits);
+    let row_bytes = (width * bits).div_ceil(8);
+    if data.len() < row_bytes * height {
+        return Err(ProbeError::DecodeFailed);
+    }
+    let per_byte = 8 / bits;
+    let max = (1u8 << bits) - 1;
+    let scale = u8::MAX / max;
+    let mut out = Vec::with_capacity(width * height);
+    for y in 0..height {
+        let row = &data[y * row_bytes..];
+        for x in 0..width {
+            let shift = (per_byte - 1 - x % per_byte) * bits;
+            out.push(((row[x / per_byte] >> shift) & max) * scale);
+        }
+    }
+    Ok(out)
 }
 
 type DecodedChannels = (ImageColorspace, BitsPerComponent, Vec<u8>, Option<Vec<u8>>);
@@ -521,71 +538,12 @@ fn process_decoded_samples(
             };
 
             match bit_depth {
-                1 => {
-                    let row_bytes = (width as usize).div_ceil(8);
-                    if u8_data.len() < row_bytes * height as usize {
-                        return Err(ProbeError::DecodeFailed);
-                    }
-                    let mut color_channel = Vec::with_capacity(total_pixels);
-                    for y in 0..height as usize {
-                        let row_start = y * row_bytes;
-                        for x in 0..width as usize {
-                            let byte = u8_data[row_start + x / 8];
-                            let bit = (byte >> (7 - (x % 8))) & 1;
-                            color_channel.push(if bit == 1 { 255 } else { 0 });
-                        }
-                    }
-                    Ok((
-                        ImageColorspace::Luma,
-                        BitsPerComponent::Eight,
-                        color_channel,
-                        None,
-                    ))
-                }
-                2 => {
-                    let row_bytes = (width as usize * 2).div_ceil(8);
-                    if u8_data.len() < row_bytes * height as usize {
-                        return Err(ProbeError::DecodeFailed);
-                    }
-                    let mut color_channel = Vec::with_capacity(total_pixels);
-                    for y in 0..height as usize {
-                        let row_start = y * row_bytes;
-                        for x in 0..width as usize {
-                            let byte = u8_data[row_start + x / 4];
-                            let shift = (3 - (x % 4)) * 2;
-                            let val = ((byte >> shift) & 0x03) * 85;
-                            color_channel.push(val);
-                        }
-                    }
-                    Ok((
-                        ImageColorspace::Luma,
-                        BitsPerComponent::Eight,
-                        color_channel,
-                        None,
-                    ))
-                }
-                4 => {
-                    let row_bytes = (width as usize * 4).div_ceil(8);
-                    if u8_data.len() < row_bytes * height as usize {
-                        return Err(ProbeError::DecodeFailed);
-                    }
-                    let mut color_channel = Vec::with_capacity(total_pixels);
-                    for y in 0..height as usize {
-                        let row_start = y * row_bytes;
-                        for x in 0..width as usize {
-                            let byte = u8_data[row_start + x / 2];
-                            let shift = (1 - (x % 2)) * 4;
-                            let val = ((byte >> shift) & 0x0F) * 17;
-                            color_channel.push(val);
-                        }
-                    }
-                    Ok((
-                        ImageColorspace::Luma,
-                        BitsPerComponent::Eight,
-                        color_channel,
-                        None,
-                    ))
-                }
+                1 | 2 | 4 => Ok((
+                    ImageColorspace::Luma,
+                    BitsPerComponent::Eight,
+                    expand_packed_gray(&u8_data, width, height, bit_depth)?,
+                    None,
+                )),
                 8 => {
                     if u8_data.len() != total_pixels {
                         return Err(ProbeError::DecodeFailed);
@@ -843,10 +801,7 @@ fn process_decoded_samples(
 pub fn decode_tiff_first_page_as_image<R: BufRead + Seek>(
     reader: R,
 ) -> Result<image::DynamicImage, ProbeError> {
-    let mut decoder = Decoder::new(reader).map_err(|_| ProbeError::DecodeFailed)?;
-    let mut limits = Limits::default();
-    limits.decoding_buffer_size = (MAX_IMAGE_PIXELS * 8) as usize;
-    decoder = decoder.with_limits(limits);
+    let mut decoder = limited_decoder(reader)?;
 
     let (width, height) = decoder.dimensions().map_err(|_| ProbeError::DecodeFailed)?;
     let total_pixels = u64::from(width).saturating_mul(u64::from(height));
@@ -1108,6 +1063,52 @@ mod tests {
         let bytes = std::fs::read(Path::new(FIXTURES_DIR).join("photo_jpeg.tif")).unwrap();
         let info = probe_tiff(&mut Cursor::new(&bytes)).unwrap();
         assert_eq!(info.decoded_bytes, 160 * 120 * 3);
+    }
+
+    use crate::icc::test_profile as icc_header;
+
+    #[test]
+    fn icc_profile_fits_needs_a_profile_header_of_the_page_colour_space() {
+        assert!(icc_profile_fits(
+            &icc_header(132, b"RGB "),
+            ImageColorspace::Rgb
+        ));
+        assert!(icc_profile_fits(
+            &icc_header(500, b"GRAY"),
+            ImageColorspace::Luma
+        ));
+        assert!(!icc_profile_fits(
+            &icc_header(132, b"RGB "),
+            ImageColorspace::Luma
+        ));
+        assert!(!icc_profile_fits(
+            &icc_header(132, b"CMYK"),
+            ImageColorspace::Rgb
+        ));
+
+        // The colour space bytes alone, with no profile header around them.
+        let mut junk = vec![0u8; 16];
+        junk.extend_from_slice(b"RGB ");
+        assert!(!icc_profile_fits(&junk, ImageColorspace::Rgb));
+        junk.resize(132, 0xff);
+        assert!(!icc_profile_fits(&junk, ImageColorspace::Rgb));
+
+        let mut no_signature = icc_header(132, b"RGB ");
+        no_signature[36..40].copy_from_slice(b"xxxx");
+        assert!(!icc_profile_fits(&no_signature, ImageColorspace::Rgb));
+
+        // A declared size beyond the tag's bytes, or too small for a header.
+        let mut too_long = icc_header(132, b"RGB ");
+        too_long[0..4].copy_from_slice(&133u32.to_be_bytes());
+        assert!(!icc_profile_fits(&too_long, ImageColorspace::Rgb));
+        let mut too_short = icc_header(132, b"RGB ");
+        too_short[0..4].copy_from_slice(&20u32.to_be_bytes());
+        assert!(!icc_profile_fits(&too_short, ImageColorspace::Rgb));
+
+        // Padding after the declared size is allowed.
+        let mut padded = icc_header(132, b"RGB ");
+        padded.extend_from_slice(&[0; 4]);
+        assert!(icc_profile_fits(&padded, ImageColorspace::Rgb));
     }
 
     struct TestPage {
@@ -1374,6 +1375,21 @@ mod tests {
         assert_eq!(cs, ImageColorspace::Luma);
         assert_eq!(bpc, BitsPerComponent::Eight);
         assert_eq!(data, vec![255, 0]);
+    }
+
+    #[test]
+    fn pixel_expansion_starts_each_row_on_a_new_byte() {
+        // 3 pixels of 2 bits leave the low 2 bits of each row's byte unused.
+        let raw = tiff::decoder::DecodingResult::U8(vec![0b0001_1011, 0b1110_0111]);
+        let (_, _, data, _) =
+            process_decoded_samples(3, 2, tiff::ColorType::Gray(2), 0, raw).unwrap();
+        assert_eq!(data, vec![0, 85, 170, 255, 170, 85]);
+
+        let short = tiff::decoder::DecodingResult::U8(vec![0b0001_1011]);
+        assert_eq!(
+            process_decoded_samples(3, 2, tiff::ColorType::Gray(2), 0, short),
+            Err(ProbeError::DecodeFailed)
+        );
     }
 
     #[test]

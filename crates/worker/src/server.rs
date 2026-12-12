@@ -9,6 +9,7 @@ use image::ImageEncoder;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::PngEncoder;
 use image::codecs::webp::WebPEncoder;
+use pdfconv_core::{ErrorCode, POINTS_PER_INCH, format_with_commas};
 use pdfium_render::prelude::{
     PdfColor, PdfDocument, PdfPage, PdfRenderConfig, Pdfium, PdfiumError, PdfiumInternalError,
 };
@@ -17,7 +18,8 @@ use crate::crop::{self, RegionRequest};
 use crate::layout::Detector;
 use crate::organize::{self, OrganizeArgs};
 use crate::protocol::{
-    PageDimensions, RenderColor, RenderFormat, Request, Response, read_message, write_message,
+    PageDimensions, RenderColor, RenderFormat, Request, Response, WorkerCode, read_message,
+    write_message,
 };
 use crate::{
     JPEG_QUALITY, MAX_PDF_PAGES, MAX_RENDER_PIXELS, PAGE_VIEW_MAX_SIDE, is_render_dpi_in_range,
@@ -51,27 +53,6 @@ pub const CRASH_ON_IMAGE_FILE_NAME: &str = "crash-on-image-for-test.png";
 #[cfg(feature = "test-hooks")]
 pub const HANG_ON_IMAGE_FILE_NAME: &str = "hang-on-image-for-test.png";
 
-/// Error code for a pdfium library that cannot be loaded or used.
-pub(crate) const CODE_PDFIUM_UNAVAILABLE: &str = "PdfiumUnavailable";
-
-/// Error code when opening or decoding a PDF fails.
-pub(crate) const CODE_PDF_OPEN_FAILED: &str = "PdfOpenFailed";
-
-/// Error code when a PDF requires a password to open.
-const CODE_PASSWORD_PROTECTED: &str = "PasswordProtected";
-
-/// Error code when reading a file fails at the I/O level.
-const CODE_READ_FAILED: &str = "ReadFailed";
-
-/// Error code when a PDF exceeds the maximum supported page count.
-const CODE_TOO_MANY_PAGES: &str = "TooManyPages";
-
-/// Error code when rendered page dimensions exceed the maximum pixel limit.
-pub(crate) const CODE_RENDER_TOO_LARGE: &str = "RenderTooLarge";
-
-/// Error code when arguments are out of range or no document is open.
-pub(crate) const CODE_INVALID_PARAMS: &str = "InvalidParams";
-
 /// Runs the worker loop (design §5.4 for the arguments). `library_dir` is
 /// the folder holding the bundled pdfium library, loaded on the first request
 /// that needs it. `onnxruntime` is the onnxruntime library file and `model`
@@ -93,14 +74,24 @@ pub fn run(library_dir: &Path, onnxruntime: &Path, model: &Path) -> io::Result<(
     };
     while let Some((request, _body)) = read_message::<_, Request>(&mut input)? {
         // Only `Organize` and `CheckImage` answer with several messages, so they bypass `handle`.
-        if let Request::CheckImage { path } = &request {
-            #[cfg(feature = "test-hooks")]
-            fail_image_for_test(path);
-            crate::image::check(path, &mut output)?;
-            continue;
-        }
-        match OrganizeArgs::from_request(request) {
-            Ok(args) => {
+        match request {
+            Request::CheckImage { path } => {
+                #[cfg(feature = "test-hooks")]
+                fail_image_for_test(&path);
+                crate::image::check(&path, &mut output)?;
+            }
+            Request::Organize {
+                sources,
+                pages,
+                creator,
+                output_password,
+            } => {
+                let args = OrganizeArgs {
+                    sources,
+                    pages,
+                    creator,
+                    output_password,
+                };
                 #[cfg(feature = "test-hooks")]
                 fail_organize_for_test(&args);
                 state.document = None;
@@ -109,7 +100,7 @@ pub fn run(library_dir: &Path, onnxruntime: &Path, model: &Path) -> io::Result<(
                     Err(response) => write_message(&mut output, &response, &[])?,
                 }
             }
-            Err(request) => {
+            request => {
                 let (response, body) = state.handle(request);
                 write_message(&mut output, &response, &body)?;
             }
@@ -147,32 +138,15 @@ fn fail_organize_for_test(args: &OrganizeArgs) {
 pub(crate) fn check_page_count(count: u32) -> Result<(), Response> {
     // Every screen assumes an open PDF has a first page to show.
     if count == 0 {
-        Err(Response::Error {
-            code: CODE_PDF_OPEN_FAILED.into(),
-            detail: None,
-        })
+        Err(error_response(ErrorCode::PdfOpenFailed, None))
     } else if count > MAX_PDF_PAGES {
-        Err(Response::Error {
-            code: CODE_TOO_MANY_PAGES.into(),
-            detail: Some(format_number_with_commas(MAX_PDF_PAGES)),
-        })
+        Err(error_response(
+            ErrorCode::TooManyPages,
+            Some(format_with_commas(u64::from(MAX_PDF_PAGES))),
+        ))
     } else {
         Ok(())
     }
-}
-
-fn format_number_with_commas(n: u32) -> String {
-    let s = n.to_string();
-    let mut result = String::with_capacity(s.len() + s.len() / 3);
-    let chars: Vec<char> = s.chars().collect();
-    let len = chars.len();
-    for (i, &ch) in chars.iter().enumerate() {
-        if i > 0 && (len - i).is_multiple_of(3) {
-            result.push(',');
-        }
-        result.push(ch);
-    }
-    result
 }
 
 struct State {
@@ -185,45 +159,35 @@ struct State {
 
 impl State {
     fn handle(&mut self, request: Request) -> (Response, Vec<u8>) {
+        self.answer(request)
+            .unwrap_or_else(|response| (response, Vec::new()))
+    }
+
+    /// The answer to `request` and its body, or the error response, which has no body.
+    fn answer(&mut self, request: Request) -> Result<(Response, Vec<u8>), Response> {
         match request {
-            Request::Hello => match self.pdfium() {
-                Ok(pdfium) => match pdfium.create_new_pdf() {
-                    Ok(_) => (Response::Hello, Vec::new()),
-                    Err(e) => (unavailable(&e), Vec::new()),
-                },
-                Err(response) => (response, Vec::new()),
-            },
+            Request::Hello => {
+                self.pdfium()?
+                    .create_new_pdf()
+                    .map_err(|e| unavailable(&e))?;
+                Ok((Response::Hello, Vec::new()))
+            }
             Request::Open { path, password } => {
                 #[cfg(feature = "test-hooks")]
                 if path.file_name().and_then(|n| n.to_str()) == Some(CRASH_ON_OPEN_FILE_NAME) {
                     std::process::abort();
                 }
                 self.document = None;
-                let pdfium = match self.pdfium() {
-                    Ok(p) => p,
-                    Err(resp) => return (resp, Vec::new()),
-                };
-                let doc = match pdfium.load_pdf_from_file(&path, password.as_deref()) {
-                    Ok(doc) => doc,
-                    Err(e) => return (map_pdfium_open_error(&e), Vec::new()),
-                };
+                let doc = self
+                    .pdfium()?
+                    .load_pdf_from_file(&path, password.as_deref())
+                    .map_err(|e| map_pdfium_open_error(&e))?;
                 let page_count = doc.pages().len() as u32;
-                if let Err(resp) = check_page_count(page_count) {
-                    return (resp, Vec::new());
-                }
-                let page_sizes = match doc.pages().page_sizes() {
-                    Ok(sizes) => sizes,
-                    Err(_) => {
-                        return (
-                            Response::Error {
-                                code: CODE_PDF_OPEN_FAILED.into(),
-                                detail: None,
-                            },
-                            Vec::new(),
-                        );
-                    }
-                };
-                let pages = page_sizes
+                check_page_count(page_count)?;
+                let pages = doc
+                    .pages()
+                    .page_sizes()
+                    .map_err(|_| error_response(ErrorCode::PdfOpenFailed, None))?
                     .into_iter()
                     .map(|rect| PageDimensions {
                         width_pt: rect.width().value,
@@ -231,7 +195,7 @@ impl State {
                     })
                     .collect();
                 self.document = Some(doc);
-                (Response::Open { page_count, pages }, Vec::new())
+                Ok((Response::Open { page_count, pages }, Vec::new()))
             }
             Request::Render {
                 page,
@@ -240,62 +204,34 @@ impl State {
                 color,
             } => {
                 if !is_render_dpi_in_range(dpi) {
-                    return (
-                        Response::Error {
-                            code: CODE_INVALID_PARAMS.into(),
-                            detail: None,
-                        },
-                        Vec::new(),
-                    );
+                    return Err(error_response(ErrorCode::InvalidParams, None));
                 }
-                let pdf_page = match self.page_for_rendering(page) {
-                    Ok(p) => p,
-                    Err(resp) => return (resp, Vec::new()),
-                };
+                let pdf_page = self.page_for_rendering(page)?;
                 let width_pt = f64::from(pdf_page.width().value);
                 let height_pt = f64::from(pdf_page.height().value);
-                let width_px = (width_pt / 72.0 * (dpi as f64)).round() as u64;
-                let height_px = (height_pt / 72.0 * (dpi as f64)).round() as u64;
+                let points_per_inch = f64::from(POINTS_PER_INCH);
+                let width_px = (width_pt / points_per_inch * (dpi as f64)).round() as u64;
+                let height_px = (height_pt / points_per_inch * (dpi as f64)).round() as u64;
 
                 let total_pixels = width_px.saturating_mul(height_px);
                 if total_pixels > MAX_RENDER_PIXELS {
-                    return (
-                        Response::Error {
-                            code: CODE_RENDER_TOO_LARGE.into(),
-                            detail: None,
-                        },
-                        Vec::new(),
-                    );
+                    return Err(error_response(ErrorCode::RenderTooLarge, None));
                 }
 
                 let target_width = (width_px as u32).max(1);
                 let target_height = (height_px as u32).max(1);
 
                 let (pixels, color_type) =
-                    match render_page_pixels(&pdf_page, target_width, target_height, color) {
-                        Ok(p) => p,
-                        Err(resp) => return (resp, Vec::new()),
-                    };
-
-                match encode_pixels(&pixels, target_width, target_height, color_type, format) {
-                    Ok(encoded) => (Response::Render, encoded),
-                    Err(response) => (response, Vec::new()),
-                }
+                    render_page_pixels(&pdf_page, target_width, target_height, color)?;
+                let encoded =
+                    encode_pixels(&pixels, target_width, target_height, color_type, format)?;
+                Ok((Response::Render, encoded))
             }
             Request::Thumbnail { page, max_side } => {
                 if max_side == 0 || max_side > PAGE_VIEW_MAX_SIDE {
-                    return (
-                        Response::Error {
-                            code: CODE_INVALID_PARAMS.into(),
-                            detail: None,
-                        },
-                        Vec::new(),
-                    );
+                    return Err(error_response(ErrorCode::InvalidParams, None));
                 }
-                let pdf_page = match self.page_for_rendering(page) {
-                    Ok(p) => p,
-                    Err(resp) => return (resp, Vec::new()),
-                };
+                let pdf_page = self.page_for_rendering(page)?;
                 let (target_w, target_h) = size_for_long_side(
                     f64::from(pdf_page.width().value),
                     f64::from(pdf_page.height().value),
@@ -304,62 +240,35 @@ impl State {
 
                 let total_pixels = (target_w as u64).saturating_mul(target_h as u64);
                 if total_pixels > MAX_RENDER_PIXELS {
-                    return (
-                        Response::Error {
-                            code: CODE_RENDER_TOO_LARGE.into(),
-                            detail: None,
-                        },
-                        Vec::new(),
-                    );
+                    return Err(error_response(ErrorCode::RenderTooLarge, None));
                 }
 
                 let (pixels, color_type) =
-                    match render_page_pixels(&pdf_page, target_w, target_h, RenderColor::Color) {
-                        Ok(p) => p,
-                        Err(resp) => return (resp, Vec::new()),
-                    };
-
-                let mut encoded = Vec::new();
-                match PngEncoder::new(&mut encoded)
-                    .write_image(&pixels, target_w, target_h, color_type)
-                {
-                    Ok(()) => (Response::Thumbnail, encoded),
-                    Err(e) => (
-                        Response::Error {
-                            code: CODE_PDF_OPEN_FAILED.into(),
-                            detail: Some(format!("{e:?}")),
-                        },
-                        Vec::new(),
-                    ),
-                }
+                    render_page_pixels(&pdf_page, target_w, target_h, RenderColor::Color)?;
+                let encoded =
+                    encode_pixels(&pixels, target_w, target_h, color_type, RenderFormat::Png)?;
+                Ok((Response::Thumbnail, encoded))
             }
             Request::PageImages { page } => {
-                let result = self
-                    .document()
-                    .and_then(|doc| crop::page_images(doc, page, MAX_RENDER_PIXELS));
-                match result {
-                    Ok(images) => (Response::PageImages { images }, Vec::new()),
-                    Err(response) => (response, Vec::new()),
-                }
+                let images = crop::page_images(self.document()?, page, MAX_RENDER_PIXELS)?;
+                Ok((Response::PageImages { images }, Vec::new()))
             }
             Request::ImageOnTop { page, image_index } => {
-                let result = self.document().and_then(|doc| {
-                    crop::image_on_top(doc, page, image_index, crop::ON_TOP_CHECK_PIXELS)
-                });
-                match result {
-                    Ok(on_top) => (Response::ImageOnTop { on_top }, Vec::new()),
-                    Err(response) => (response, Vec::new()),
-                }
+                let on_top = crop::image_on_top(
+                    self.document()?,
+                    page,
+                    image_index,
+                    crop::ON_TOP_CHECK_PIXELS,
+                )?;
+                Ok((Response::ImageOnTop { on_top }, Vec::new()))
             }
             Request::Detect { page } => {
-                let result = match &self.document {
-                    Some(doc) => self.detector.detect(doc, page),
-                    None => Err(error_response(CODE_INVALID_PARAMS, None)),
-                };
-                match result {
-                    Ok(candidates) => (Response::Detect { candidates }, Vec::new()),
-                    Err(response) => (response, Vec::new()),
-                }
+                let doc = self
+                    .document
+                    .as_ref()
+                    .ok_or_else(|| error_response(ErrorCode::InvalidParams, None))?;
+                let candidates = self.detector.detect(doc, page)?;
+                Ok((Response::Detect { candidates }, Vec::new()))
             }
             Request::RenderRegion {
                 page,
@@ -381,27 +290,21 @@ impl State {
                     photo_native,
                     photo_only,
                 };
-                let result = self
-                    .document()
-                    .and_then(|doc| crop::render_region(doc, &request, MAX_RENDER_PIXELS));
-                match result {
-                    Ok((response, image)) => (response, image),
-                    Err(response) => (response, Vec::new()),
-                }
+                crop::render_region(self.document()?, &request, MAX_RENDER_PIXELS)
             }
             Request::ImageThumbnail { path } => {
                 #[cfg(feature = "test-hooks")]
                 fail_image_for_test(&path);
-                crate::image::thumbnail(&path)
+                Ok(crate::image::thumbnail(&path))
             }
             // `run` sends `Organize` to `organize::run` and `CheckImage` to `image::check`,
             // which answer with several messages.
             Request::Organize { .. } | Request::CheckImage { .. } => {
-                (error_response(CODE_INVALID_PARAMS, None), Vec::new())
+                Err(error_response(ErrorCode::InvalidParams, None))
             }
             Request::Close => {
                 self.document = None;
-                (Response::Close, Vec::new())
+                Ok((Response::Close, Vec::new()))
             }
             #[cfg(feature = "test-hooks")]
             Request::AllocateForTest { mebibytes } => {
@@ -416,7 +319,7 @@ impl State {
                     *byte = 1;
                 }
                 std::hint::black_box(&block);
-                (Response::Allocated, Vec::new())
+                Ok((Response::Allocated, Vec::new()))
             }
             #[cfg(feature = "test-hooks")]
             Request::CrashForTest => std::process::abort(),
@@ -430,7 +333,7 @@ impl State {
     fn document(&self) -> Result<&PdfDocument<'static>, Response> {
         self.document
             .as_ref()
-            .ok_or_else(|| error_response(CODE_INVALID_PARAMS, None))
+            .ok_or_else(|| error_response(ErrorCode::InvalidParams, None))
     }
 
     fn page_for_rendering(&self, page: u32) -> Result<PdfPage<'_>, Response> {
@@ -438,20 +341,19 @@ impl State {
     }
 
     fn pdfium(&mut self) -> Result<&'static Pdfium, Response> {
-        if self.pdfium.is_none() {
-            let path = Pdfium::pdfium_platform_library_name_at_path(&self.library_dir);
-            let bindings = Pdfium::bind_to_library(&path).map_err(|e| unavailable(&e))?;
-            let instance = Pdfium::new(bindings);
-            let static_ref: &'static Pdfium = Box::leak(Box::new(instance));
-            self.pdfium = Some(static_ref);
+        if let Some(pdfium) = self.pdfium {
+            return Ok(pdfium);
         }
-        self.pdfium
-            .ok_or_else(|| unavailable(&"pdfium was not stored"))
+        let path = Pdfium::pdfium_platform_library_name_at_path(&self.library_dir);
+        let bindings = Pdfium::bind_to_library(&path).map_err(|e| unavailable(&e))?;
+        let pdfium: &'static Pdfium = Box::leak(Box::new(Pdfium::new(bindings)));
+        self.pdfium = Some(pdfium);
+        Ok(pdfium)
     }
 }
 
 /// An error response with `code` (design §6.6).
-pub(crate) fn error_response(code: &str, detail: Option<String>) -> Response {
+pub(crate) fn error_response(code: impl Into<WorkerCode>, detail: Option<String>) -> Response {
     Response::Error {
         code: code.into(),
         detail,
@@ -463,11 +365,11 @@ pub(crate) fn error_response(code: &str, detail: Option<String>) -> Response {
 pub(crate) fn load_page<'a>(doc: &'a PdfDocument<'_>, page: u32) -> Result<PdfPage<'a>, Response> {
     let page_count = doc.pages().len() as u32;
     if page == 0 || page > page_count {
-        return Err(error_response(CODE_INVALID_PARAMS, None));
+        return Err(error_response(ErrorCode::InvalidParams, None));
     }
     doc.pages()
         .get((page - 1) as i32)
-        .map_err(|_| error_response(CODE_INVALID_PARAMS, None))
+        .map_err(|_| error_response(ErrorCode::InvalidParams, None))
 }
 
 /// Encodes `pixels` (`width` × `height`, laid out as `color_type`) in `format`
@@ -492,50 +394,52 @@ pub(crate) fn encode_pixels(
     };
     result
         .map(|()| encoded)
-        .map_err(|e| error_response(CODE_PDF_OPEN_FAILED, Some(format!("{e:?}"))))
+        .map_err(|e| error_response(ErrorCode::PdfOpenFailed, Some(format!("{e:?}"))))
 }
 
 /// Turns pdfium's RGBA bytes into the pixels to encode: RGB, or one gray
 /// channel (design §4.4: `FPDF_GRAYSCALE` makes R = G = B). With `keep_alpha`
 /// the alpha channel stays: RGBA, or gray and alpha.
+///
+/// The channels are packed within `rgba`'s own buffer. A second buffer would
+/// add three quarters of the bitmap to the worker's peak, and on a page of a
+/// few hundred dpi, fresh memory costs more time than the copy itself.
 pub(crate) fn pixels_from_rgba(
     rgba: Vec<u8>,
     color: RenderColor,
     keep_alpha: bool,
 ) -> (Vec<u8>, ExtendedColorType) {
-    let pixels = rgba.as_chunks::<4>().0;
     match (color, keep_alpha) {
         (RenderColor::Color, true) => (rgba, ExtendedColorType::Rgba8),
-        (RenderColor::Color, false) => (
-            pixels.iter().flat_map(|p| [p[0], p[1], p[2]]).collect(),
-            ExtendedColorType::Rgb8,
-        ),
-        (RenderColor::Gray, true) => (
-            pixels.iter().flat_map(|p| [p[0], p[3]]).collect(),
-            ExtendedColorType::La8,
-        ),
-        (RenderColor::Gray, false) => {
-            (pixels.iter().map(|p| p[0]).collect(), ExtendedColorType::L8)
+        (RenderColor::Color, false) => (keep_channels(rgba, &[0, 1, 2]), ExtendedColorType::Rgb8),
+        (RenderColor::Gray, true) => (keep_channels(rgba, &[0, 3]), ExtendedColorType::La8),
+        (RenderColor::Gray, false) => (keep_channels(rgba, &[0]), ExtendedColorType::L8),
+    }
+}
+
+/// Keeps the channels `keep` (indices into each 4-byte pixel, in order) of every
+/// pixel of `pixels`, packed from the start of the same buffer.
+fn keep_channels(mut pixels: Vec<u8>, keep: &[usize]) -> Vec<u8> {
+    let count = pixels.len() / 4;
+    let mut write = 0;
+    for read in (0..count).map(|pixel| pixel * 4) {
+        for &channel in keep {
+            // `write` never passes `read`: each pixel writes at most 3 bytes and reads 4.
+            pixels[write] = pixels[read + channel];
+            write += 1;
         }
     }
+    pixels.truncate(write);
+    pixels
 }
 
 pub(crate) fn map_pdfium_open_error(error: &PdfiumError) -> Response {
     match error {
         PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => {
-            Response::Error {
-                code: CODE_PASSWORD_PROTECTED.into(),
-                detail: None,
-            }
+            error_response(ErrorCode::PasswordProtected, None)
         }
-        PdfiumError::IoError(_) => Response::Error {
-            code: CODE_READ_FAILED.into(),
-            detail: None,
-        },
-        _ => Response::Error {
-            code: CODE_PDF_OPEN_FAILED.into(),
-            detail: None,
-        },
+        PdfiumError::IoError(_) => error_response(ErrorCode::ReadFailed, None),
+        _ => error_response(ErrorCode::PdfOpenFailed, None),
     }
 }
 
@@ -573,19 +477,16 @@ pub(crate) fn render_page_pixels(
 
     let bitmap = page
         .render_with_config(&config)
-        .map_err(|e| Response::Error {
-            code: CODE_PDF_OPEN_FAILED.into(),
-            detail: Some(format!("{e:?}")),
-        })?;
+        .map_err(|e| error_response(ErrorCode::PdfOpenFailed, Some(format!("{e:?}"))))?;
 
-    Ok(pixels_from_rgba(bitmap.as_rgba_bytes(), color, false))
+    let rgba = bitmap.as_rgba_bytes();
+    // pdfium's own buffer is not needed once it is copied.
+    drop(bitmap);
+    Ok(pixels_from_rgba(rgba, color, false))
 }
 
 fn unavailable(error: &dyn std::fmt::Debug) -> Response {
-    Response::Error {
-        code: CODE_PDFIUM_UNAVAILABLE.into(),
-        detail: Some(format!("{error:?}")),
-    }
+    error_response(WorkerCode::PDFIUM_UNAVAILABLE, Some(format!("{error:?}")))
 }
 
 #[cfg(target_os = "linux")]
@@ -615,7 +516,7 @@ mod tests {
         assert_eq!(
             check_page_count(0).unwrap_err(),
             Response::Error {
-                code: CODE_PDF_OPEN_FAILED.into(),
+                code: ErrorCode::PdfOpenFailed.into(),
                 detail: None,
             }
         );
@@ -625,19 +526,49 @@ mod tests {
         assert_eq!(
             err,
             Response::Error {
-                code: CODE_TOO_MANY_PAGES.into(),
+                code: ErrorCode::TooManyPages.into(),
                 detail: Some("10,000".into()),
             }
         );
     }
 
     #[test]
-    fn formats_numbers_with_commas() {
-        assert_eq!(format_number_with_commas(0), "0");
-        assert_eq!(format_number_with_commas(999), "999");
-        assert_eq!(format_number_with_commas(1000), "1,000");
-        assert_eq!(format_number_with_commas(10000), "10,000");
-        assert_eq!(format_number_with_commas(1000000), "1,000,000");
+    fn pixels_from_rgba_keeps_the_channels_in_order() {
+        let rgba: Vec<u8> = (0..4 * 5).map(|i| i as u8).collect();
+        let pixels = rgba.as_chunks::<4>().0;
+        let cases: [(RenderColor, bool, Vec<u8>, ExtendedColorType); 4] = [
+            (
+                RenderColor::Color,
+                true,
+                rgba.clone(),
+                ExtendedColorType::Rgba8,
+            ),
+            (
+                RenderColor::Color,
+                false,
+                pixels.iter().flat_map(|p| [p[0], p[1], p[2]]).collect(),
+                ExtendedColorType::Rgb8,
+            ),
+            (
+                RenderColor::Gray,
+                true,
+                pixels.iter().flat_map(|p| [p[0], p[3]]).collect(),
+                ExtendedColorType::La8,
+            ),
+            (
+                RenderColor::Gray,
+                false,
+                pixels.iter().map(|p| p[0]).collect(),
+                ExtendedColorType::L8,
+            ),
+        ];
+        for (color, keep_alpha, expected, color_type) in cases {
+            assert_eq!(
+                pixels_from_rgba(rgba.clone(), color, keep_alpha),
+                (expected, color_type),
+                "{color:?}, keep_alpha {keep_alpha}"
+            );
+        }
     }
 
     #[cfg(feature = "test-hooks")]

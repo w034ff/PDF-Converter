@@ -11,15 +11,11 @@ use image::imageops::FilterType;
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::value::Tensor;
-use pdfconv_core::{PHOTO_MATCH_IOU, PageRect, iou};
+use pdfconv_core::{ErrorCode, PHOTO_MATCH_IOU, PageRect, iou};
 use pdfium_render::prelude::PdfDocument;
 
-use crate::protocol::{
-    CandidateKind, EmbeddedImage, LayoutCandidate, RectPt, RenderColor, Response,
-};
-use crate::server::{
-    CODE_PDF_OPEN_FAILED, error_response, load_page, render_page_pixels, size_for_long_side,
-};
+use crate::protocol::{CandidateKind, EmbeddedImage, LayoutCandidate, RenderColor, Response};
+use crate::server::{error_response, load_page, render_page_pixels, size_for_long_side};
 use crate::{MAX_RENDER_PIXELS, crop};
 
 /// The longer side of the page as rendered for the model, in pixels; the
@@ -82,9 +78,6 @@ const LAYOUT_LABELS: [&str; 20] = [
 /// Values per row of the model's first output: class, score, then the box's
 /// corners `x0, y0, x1, y1`. Rows may carry more values after these.
 const ROW_MIN_VALUES: usize = 6;
-
-/// Error code when onnxruntime or the model cannot be loaded or run (design §6.6).
-const CODE_LAYOUT_UNAVAILABLE: &str = "LayoutUnavailable";
 
 /// One box of the model's output, in pixels of the rendered page.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -174,7 +167,7 @@ impl Detector {
 }
 
 fn unavailable(detail: String) -> Response {
-    error_response(CODE_LAYOUT_UNAVAILABLE, Some(detail))
+    error_response(ErrorCode::LayoutUnavailable, Some(detail))
 }
 
 /// Loads onnxruntime from its full path, which keeps another copy on the
@@ -182,6 +175,9 @@ fn unavailable(detail: String) -> Response {
 fn load_session(runtime: &Path, model: &Path) -> Result<Session, String> {
     let environment = ort::init_from(runtime)
         .map_err(|e| e.to_string())?
+        // The Windows build registers its event provider as Microsoft telemetry and emits
+        // events for Windows to collect unless they are turned off here (NFR-01, design §8.5).
+        .with_telemetry(false)
         .build()
         .map_err(|e| e.to_string())?;
     let logical_cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -192,6 +188,12 @@ fn load_session(runtime: &Path, model: &Path) -> Result<Session, String> {
             .with_inter_threads(1)?
             // Idle threads that spin slow inference down (design §4.7, セッション).
             .with_intra_op_spinning(false)?
+            // The arena keeps the largest allocation it has made for the life of the session,
+            // which counts against WORKER_MEMORY_LIMIT while the worker goes on to other
+            // requests; freed memory goes back to the allocator instead (design §4.7, セッション).
+            .with_execution_providers([ort::ep::CPU::default()
+                .with_arena_allocator(false)
+                .build()])?
             .commit_from_file(model)
     };
     build().map_err(|e| e.to_string())
@@ -207,7 +209,7 @@ fn intra_threads(logical_cpus: usize) -> usize {
 fn model_input(pixels: Vec<u8>, width: u32, height: u32) -> Result<Vec<f32>, Response> {
     let rendered = image::RgbImage::from_raw(width, height, pixels).ok_or_else(|| {
         error_response(
-            CODE_PDF_OPEN_FAILED,
+            ErrorCode::PdfOpenFailed,
             Some(format!("the rendering is not {width}×{height} RGB pixels")),
         )
     })?;
@@ -428,7 +430,7 @@ fn without_overlaps(mut boxes: Vec<ModelBox>) -> Vec<ModelBox> {
 fn matching_image<'a>(rect: &PageRect, images: &'a [EmbeddedImage]) -> Option<&'a EmbeddedImage> {
     let mut best: Option<(&EmbeddedImage, f64)> = None;
     for image in images {
-        let overlap = iou(rect, &page_rect(&image.rect_pt));
+        let overlap = iou(rect, &image.rect_pt);
         if overlap >= PHOTO_MATCH_IOU && best.is_none_or(|(_, b)| overlap > b) {
             best = Some((image, overlap));
         }
@@ -440,26 +442,8 @@ fn box_candidate(kind: CandidateKind, picture: &Picture) -> LayoutCandidate {
     LayoutCandidate {
         kind,
         score: picture.score,
-        rect_pt: rect_pt(&picture.rect),
+        rect_pt: picture.rect,
         image_index: None,
-    }
-}
-
-fn page_rect(rect: &RectPt) -> PageRect {
-    PageRect {
-        x0: rect.x0,
-        y0: rect.y0,
-        x1: rect.x1,
-        y1: rect.y1,
-    }
-}
-
-fn rect_pt(rect: &PageRect) -> RectPt {
-    RectPt {
-        x0: rect.x0,
-        y0: rect.y0,
-        x1: rect.x1,
-        y1: rect.y1,
     }
 }
 
@@ -488,7 +472,7 @@ mod tests {
     fn image(image_index: u32, rect: PageRect) -> EmbeddedImage {
         EmbeddedImage {
             image_index,
-            rect_pt: rect_pt(&rect),
+            rect_pt: rect,
             px_width: 10,
             px_height: 10,
             native_size: None,
@@ -541,7 +525,7 @@ mod tests {
         let found = candidates(&boxes, (1000, 800), (500.0, 400.0), &[]);
         assert_eq!(
             found[0].rect_pt,
-            RectPt {
+            PageRect {
                 x0: 0.0,
                 y0: 0.0,
                 x1: 500.0,
@@ -606,7 +590,7 @@ mod tests {
         let portrait = candidates(&boxes, (1000, 1600), (600.0, 800.0), &[]);
         assert_eq!(
             portrait[0].rect_pt,
-            RectPt {
+            PageRect {
                 x0: 60.0,
                 y0: 100.0,
                 x1: 300.0,
@@ -616,7 +600,7 @@ mod tests {
         let landscape = candidates(&boxes, (1600, 1000), (800.0, 600.0), &[]);
         assert_eq!(
             landscape[0].rect_pt,
-            RectPt {
+            PageRect {
                 x0: 50.0,
                 y0: 120.0,
                 x1: 250.0,
@@ -653,7 +637,7 @@ mod tests {
             vec![LayoutCandidate {
                 kind: CandidateKind::Photo,
                 score: 0.7,
-                rect_pt: rect_pt(&frame),
+                rect_pt: frame,
                 image_index: Some(4),
             }]
         );
@@ -665,7 +649,7 @@ mod tests {
             vec![LayoutCandidate {
                 kind: CandidateKind::Figure,
                 score: 0.7,
-                rect_pt: rect_pt(&below_rect),
+                rect_pt: below_rect,
                 image_index: None,
             }]
         );

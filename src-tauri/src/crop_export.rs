@@ -10,19 +10,18 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
 use pdfconv_core::naming::{CropRegion, resolve_crop_names};
-use pdfconv_core::{PageRect, position_order};
+use pdfconv_core::{ErrorCode, PageRect, position_order};
 use pdfconv_worker::is_render_dpi_in_range;
-use pdfconv_worker::protocol::{RectPt, Request, Response};
+use pdfconv_worker::protocol::{Request, Response};
 use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::AppState;
 use crate::crop::ExportTarget;
-use crate::error::{ErrorCode, IpcError};
+use crate::error::IpcError;
 use crate::items::{PageSizePt, close_pdf, send_open, unexpected_response};
 use crate::jobs::{
-    self, FinishJob, JobCallbacks, JobFinishedPayload, JobItemPayload, JobItemStatus,
-    JobProgressPayload,
+    self, FinishJob, JobCallbacks, JobFinishedPayload, JobItemPayload, JobProgressPayload,
 };
 use crate::settings::{CropOptions, OutputKind};
 use crate::worker_pool::PooledWorker;
@@ -47,7 +46,7 @@ pub struct CropRegionInput {
 struct PlannedRange {
     key: u64,
     page: u32,
-    rect_pt: RectPt,
+    rect_pt: PageRect,
     image_index: Option<u32>,
     name: String,
 }
@@ -63,7 +62,7 @@ struct ExportPlan {
     ranges: Vec<PlannedRange>,
     /// The names in the output folder and the planned ones, in lower case, for
     /// `save_atomic` to pick numbers from when a name is taken meanwhile.
-    taken_lower: HashSet<String>,
+    taken_lower: Mutex<HashSet<String>>,
 }
 
 fn page_rect(rect_pt: &[f64; 4]) -> PageRect {
@@ -187,11 +186,10 @@ fn plan_ranges(
         .into_iter()
         .map(|index| {
             let region = &regions[index];
-            let [x0, y0, x1, y1] = region.rect_pt;
             PlannedRange {
                 key: region.key,
                 page: region.page,
-                rect_pt: RectPt { x0, y0, x1, y1 },
+                rect_pt: named[index].rect,
                 image_index: region.image_index,
                 name: names[index].clone(),
             }
@@ -242,13 +240,7 @@ where
     }
     check_regions(regions, &pages)?;
 
-    let output_dir = state
-        .crop_output_dir
-        .lock()
-        .expect("output_dir lock")
-        .clone()
-        .ok_or_else(|| IpcError::from_code(ErrorCode::InvalidParams))?;
-    jobs::check_output_dir(state, OutputKind::Crop, &output_dir)?;
+    let output_dir = jobs::chosen_output_dir(state, OutputKind::Crop)?;
 
     check_image_indices(state, &open, regions)?;
     let existing = jobs::list_existing_files(&output_dir)?;
@@ -271,7 +263,7 @@ where
         output_dir,
         options,
         ranges,
-        taken_lower,
+        taken_lower: Mutex::new(taken_lower),
     };
 
     let JobCallbacks {
@@ -312,25 +304,11 @@ fn report(
     on_item(match result {
         Ok(saved_name) => {
             tally.succeeded += 1;
-            JobItemPayload {
-                id: range.key,
-                status: JobItemStatus::Ok,
-                outputs: vec![saved_name],
-                error: None,
-                failed_pages: None,
-                source_id: None,
-            }
+            JobItemPayload::ok(range.key, vec![saved_name])
         }
         Err(error) => {
             tally.failed += 1;
-            JobItemPayload {
-                id: range.key,
-                status: JobItemStatus::Failed,
-                outputs: Vec::new(),
-                error: Some(error),
-                failed_pages: None,
-                source_id: None,
-            }
+            JobItemPayload::failed(range.key, error)
         }
     });
 }
@@ -359,7 +337,6 @@ fn write_range(
     worker: &mut PooledWorker,
     plan: &ExportPlan,
     range: &PlannedRange,
-    taken_lower: &Mutex<HashSet<String>>,
 ) -> Result<String, IpcError> {
     let options = &plan.options;
     let request = Request::RenderRegion {
@@ -374,7 +351,7 @@ fn write_range(
     };
     match worker.send(&request)? {
         (Response::RenderRegion { .. }, image) => {
-            jobs::save_atomic(&plan.output_dir, &range.name, &image, taken_lower)
+            jobs::save_atomic(&plan.output_dir, &range.name, &image, &plan.taken_lower)
         }
         _ => Err(unexpected_response()),
     }
@@ -395,7 +372,6 @@ fn run_crop_export(
             current: Some(plan.pdf_name.clone()),
         });
     };
-    let taken_lower = Mutex::new(plan.taken_lower.clone());
     let mut tally = Tally::default();
     let mut cancelled = false;
 
@@ -415,7 +391,7 @@ fn run_crop_export(
                     cancelled = true;
                     break;
                 }
-                let result = write_range(&mut worker, plan, range, &taken_lower);
+                let result = write_range(&mut worker, plan, range);
                 let ends = result.as_ref().err().is_some_and(ends_the_export);
                 report(range, result, on_item, &mut tally);
                 progress(tally.reached);

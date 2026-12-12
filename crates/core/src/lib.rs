@@ -2,6 +2,7 @@
 //! PDF writing, thumbnails, page ranges, crop regions and output names (design §4, §6.1, §6.4).
 
 pub mod error;
+mod icc;
 mod jpeg_strip;
 pub mod layout;
 pub mod naming;
@@ -15,7 +16,7 @@ pub mod thumbnail;
 pub mod tiff;
 mod utc_time;
 
-pub use error::{MAX_TIFF_PAGES, PdfWriteError, ProbeError};
+pub use error::{ErrorCode, MAX_TIFF_PAGES, PdfWriteError, ProbeError, format_with_commas};
 pub use jpeg_strip::strip_jpeg_metadata;
 pub use layout::{
     MAX_PAGE_SIDE_PT, MM_PER_INCH, PAGE_MARGIN_MM, POINTS_PER_INCH, PageLayout, PageOrientation,

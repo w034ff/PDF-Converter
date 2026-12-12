@@ -2,15 +2,16 @@
 
 use std::collections::HashSet;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pdfconv_core::naming::split_stem_and_ext;
+use pdfconv_core::naming::{fit_file_name, numbered_tail, split_stem_and_ext};
 
 use crate::AppState;
-use crate::error::{ErrorCode, IpcError};
+use crate::error::IpcError;
 use crate::settings::{self, OutputKind};
+use pdfconv_core::ErrorCode;
 
 /// Lists existing file and directory names directly under `dir` (design §5.2, §6.4).
 pub fn list_existing_files(dir: &Path) -> Result<HashSet<String>, IpcError> {
@@ -50,6 +51,21 @@ pub(crate) fn create_output_temp(output_dir: &Path) -> std::io::Result<tempfile:
         builder.permissions(std::fs::Permissions::from_mode(OUTPUT_FILE_MODE));
     }
     builder.tempfile_in(output_dir)
+}
+
+/// The output folder of `kind`, checked with [`check_output_dir`] before a conversion starts
+/// writing to it.
+///
+/// # Errors
+///
+/// `InvalidParams` while no folder is chosen, and the errors of [`check_output_dir`].
+pub(crate) fn chosen_output_dir(state: &AppState, kind: OutputKind) -> Result<PathBuf, IpcError> {
+    let dir = state
+        .output_dirs
+        .get(kind)
+        .ok_or_else(|| IpcError::from_code(ErrorCode::InvalidParams))?;
+    check_output_dir(state, kind, &dir)?;
+    Ok(dir)
 }
 
 /// Checks, before a conversion starts, that the output folder of `kind` is
@@ -99,13 +115,10 @@ pub fn save_atomic(
     bytes: &[u8],
     used_names_lower: &Mutex<HashSet<String>>,
 ) -> Result<String, IpcError> {
-    let mut temp = create_output_temp(output_dir)
-        .map_err(|e| IpcError::new(ErrorCode::WriteFailed, e.to_string()))?;
+    let mut temp = create_output_temp(output_dir).map_err(IpcError::write_failed)?;
 
-    temp.write_all(bytes)
-        .map_err(|e| IpcError::new(ErrorCode::WriteFailed, e.to_string()))?;
-    temp.flush()
-        .map_err(|e| IpcError::new(ErrorCode::WriteFailed, e.to_string()))?;
+    temp.write_all(bytes).map_err(IpcError::write_failed)?;
+    temp.flush().map_err(IpcError::write_failed)?;
 
     persist_unique(temp, output_dir, initial_output_name, used_names_lower)
 }
@@ -141,11 +154,8 @@ pub fn persist_unique(
                         .expect("used_names_lower mutex poisoned");
                     loop {
                         suffix_num += 1;
-                        let next_candidate = if ext.is_empty() {
-                            format!("{stem} ({suffix_num})")
-                        } else {
-                            format!("{stem} ({suffix_num}).{ext}")
-                        };
+                        let next_candidate =
+                            fit_file_name(stem, &numbered_tail("", suffix_num, ext));
                         let next_lower = next_candidate.to_lowercase();
                         if !used.contains(&next_lower) && !output_dir.join(&next_candidate).exists()
                         {

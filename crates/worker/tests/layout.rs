@@ -7,11 +7,10 @@ mod worker_paths;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use pdfconv_core::{PageRect, iou};
+use pdfconv_core::{ErrorCode, PageRect, iou};
 use pdfconv_worker::client::{DETECT_TIMEOUT, RENDER_TIMEOUT, WorkerError, WorkerProcess};
 use pdfconv_worker::protocol::{
-    CandidateKind, EmbeddedImage, LayoutCandidate, RectPt, RenderColor, RenderFormat, Request,
-    Response,
+    CandidateKind, EmbeddedImage, LayoutCandidate, RenderColor, RenderFormat, Request, Response,
 };
 
 /// The bar chart of `crop_layout.pdf` with its axes, as `crop_layout_pdf` in
@@ -54,9 +53,9 @@ fn detect(worker: &mut WorkerProcess, page: u32) -> Vec<LayoutCandidate> {
     }
 }
 
-fn expect_error(worker: &mut WorkerProcess, request: &Request, expected_code: &str) {
+fn expect_error(worker: &mut WorkerProcess, request: &Request, expected_code: ErrorCode) {
     match worker.request(request, DETECT_TIMEOUT) {
-        Err(WorkerError::Remote { code, .. }) => assert_eq!(code, expected_code),
+        Err(WorkerError::Remote { code, .. }) => assert_eq!(code, expected_code.into()),
         other => unreachable!("expected {expected_code}, got {other:?}"),
     }
 }
@@ -68,7 +67,7 @@ fn page_images(worker: &mut WorkerProcess) -> Vec<EmbeddedImage> {
     }
 }
 
-fn page_rect(rect: &RectPt) -> PageRect {
+fn page_rect(rect: &PageRect) -> PageRect {
     PageRect {
         x0: rect.x0,
         y0: rect.y0,
@@ -146,13 +145,13 @@ fn unavailable_stays_unavailable(args: [OsString; 3]) {
     expect_error(
         &mut worker,
         &Request::Detect { page: 1 },
-        "LayoutUnavailable",
+        ErrorCode::LayoutUnavailable,
     );
     assert_eq!(page_images(&mut worker).len(), 1);
     expect_error(
         &mut worker,
         &Request::Detect { page: 1 },
-        "LayoutUnavailable",
+        ErrorCode::LayoutUnavailable,
     );
     assert_eq!(page_images(&mut worker).len(), 1);
 }
@@ -178,10 +177,55 @@ fn detect_needs_an_open_pdf_and_a_page_before_loading_anything() {
     // With nothing to load, a load would answer LayoutUnavailable; these
     // requests must be rejected before that.
     let mut worker = worker_paths::start_with(args_with(missing("onnxruntime"), missing("model")));
-    expect_error(&mut worker, &Request::Detect { page: 1 }, "InvalidParams");
+    expect_error(
+        &mut worker,
+        &Request::Detect { page: 1 },
+        ErrorCode::InvalidParams,
+    );
     open(&mut worker, "crop_layout.pdf");
-    expect_error(&mut worker, &Request::Detect { page: 0 }, "InvalidParams");
-    expect_error(&mut worker, &Request::Detect { page: 2 }, "InvalidParams");
+    expect_error(
+        &mut worker,
+        &Request::Detect { page: 0 },
+        ErrorCode::InvalidParams,
+    );
+    expect_error(
+        &mut worker,
+        &Request::Detect { page: 2 },
+        ErrorCode::InvalidParams,
+    );
     assert!(worker.request(&Request::Close, RENDER_TIMEOUT).is_ok());
-    expect_error(&mut worker, &Request::Detect { page: 1 }, "InvalidParams");
+    expect_error(
+        &mut worker,
+        &Request::Detect { page: 1 },
+        ErrorCode::InvalidParams,
+    );
+}
+
+/// onnxruntime's official Linux build starts 1DS telemetry, which writes under the home folder
+/// (`~/.cache/Microsoft/DeveloperTools/.onnxruntime/`) and connects to Microsoft, unless the
+/// worker starts with telemetry turned off (NFR-01, design §8.5). An empty home after a detect
+/// shows it stayed off. `env` gives the worker its own home while `WorkerProcess::spawn` still
+/// sets the rest of its environment.
+#[cfg(target_os = "linux")]
+#[test]
+fn detecting_writes_nothing_under_the_home_folder() {
+    let home = std::env::temp_dir().join(format!("pdfconv-layout-home-{}", std::process::id()));
+    std::fs::create_dir_all(&home).expect("creating the home folder");
+    let mut env_args = vec![
+        OsString::from(format!("HOME={}", home.display())),
+        OsString::from(format!("XDG_CACHE_HOME={}", home.join(".cache").display())),
+        OsString::from(env!("CARGO_BIN_EXE_pdfconv-worker")),
+    ];
+    env_args.extend(worker_paths::worker_args());
+    let mut worker = WorkerProcess::spawn("env".as_ref(), env_args).expect("worker should start");
+    open(&mut worker, "crop_layout.pdf");
+    assert!(!detect(&mut worker, 1).is_empty());
+    drop(worker);
+
+    let written: Vec<_> = std::fs::read_dir(&home)
+        .expect("reading the home folder")
+        .map(|entry| entry.map(|e| e.path()))
+        .collect();
+    let _ = std::fs::remove_dir_all(&home);
+    assert!(written.is_empty(), "{written:?}");
 }

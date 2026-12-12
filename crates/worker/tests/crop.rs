@@ -10,11 +10,10 @@
 use std::path::PathBuf;
 
 use image::{GenericImageView, RgbaImage};
+use pdfconv_core::{ErrorCode, PageRect};
 use pdfconv_worker::PAGE_VIEW_MAX_SIDE;
 use pdfconv_worker::client::{RENDER_TIMEOUT, WorkerError, WorkerProcess};
-use pdfconv_worker::protocol::{
-    EmbeddedImage, RectPt, RenderColor, RenderFormat, Request, Response,
-};
+use pdfconv_worker::protocol::{EmbeddedImage, RenderColor, RenderFormat, Request, Response};
 
 #[path = "../../core/tests/support/crop_pattern.rs"]
 mod crop_pattern;
@@ -45,11 +44,11 @@ fn crop_align() -> WorkerProcess {
     started_with("crop_align.pdf")
 }
 
-fn expect_error(result: Result<(Response, Vec<u8>), WorkerError>, expected_code: &str) {
+fn expect_error(result: Result<(Response, Vec<u8>), WorkerError>, expected_code: ErrorCode) {
     let Err(WorkerError::Remote { code, .. }) = &result else {
         unreachable!("expected {expected_code}, got {result:?}");
     };
-    assert_eq!(code, expected_code);
+    assert_eq!(*code, expected_code.into());
 }
 
 fn page_images(worker: &mut WorkerProcess, page: u32) -> Vec<EmbeddedImage> {
@@ -73,7 +72,7 @@ fn image_on_top(worker: &mut WorkerProcess, page: u32, image_index: u32) -> bool
 #[derive(Clone)]
 struct Region {
     page: u32,
-    rect: RectPt,
+    rect: PageRect,
     image_index: Option<u32>,
     dpi: u32,
     format: RenderFormat,
@@ -98,7 +97,7 @@ impl Region {
     }
 
     /// A rectangle drawn at `dpi`.
-    fn rectangle(page: u32, rect: RectPt, dpi: u32) -> Self {
+    fn rectangle(page: u32, rect: PageRect, dpi: u32) -> Self {
         Self {
             page,
             rect,
@@ -175,7 +174,7 @@ fn render(worker: &mut WorkerProcess, region: &Region) -> Rendered {
     try_render(worker, region).expect("RenderRegion should succeed")
 }
 
-fn expect_region_error(worker: &mut WorkerProcess, region: &Region, expected_code: &str) {
+fn expect_region_error(worker: &mut WorkerProcess, region: &Region, expected_code: ErrorCode) {
     expect_error(
         worker.request(&region.request(), RENDER_TIMEOUT),
         expected_code,
@@ -785,7 +784,7 @@ fn a_region_is_the_same_crop_of_the_page_as_render_makes() {
     assert_eq!(response, Response::Render);
     let page = image::load_from_memory(&page).unwrap().to_rgb8();
 
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 48.0,
         y0: 96.0,
         x1: 384.0,
@@ -836,7 +835,7 @@ fn a_region_off_the_pixel_grid_still_matches_the_page_render() {
     let page = image::load_from_memory(&page).unwrap().to_rgb8();
 
     // 50.4 pt is 105 px and 100.8 pt is 210 px, but the sides are not whole.
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 50.4,
         y0: 100.8,
         x1: 380.9,
@@ -868,7 +867,7 @@ fn a_region_of_a_turned_page_is_cut_from_the_shown_page() {
         .expect("Render should succeed");
     let page = image::load_from_memory(&page).unwrap().to_rgb8();
 
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 60.0,
         y0: 50.0,
         x1: 460.0,
@@ -901,7 +900,7 @@ fn a_region_draws_annotations_like_the_page_render() {
         .expect("Render should succeed");
     let page = image::load_from_memory(&page).unwrap().to_rgb8();
 
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 80.0,
         y0: 100.0,
         x1: 300.0,
@@ -918,7 +917,7 @@ fn a_region_draws_annotations_like_the_page_render() {
 fn a_region_over_the_pixel_limit_is_too_large() {
     // Page 2 of mixed_sizes.pdf is 3000 × 3000 pt: 156 million pixels at 300 dpi.
     let mut worker = started_with("mixed_sizes.pdf");
-    let whole = RectPt {
+    let whole = PageRect {
         x0: 0.0,
         y0: 0.0,
         x1: 3000.0,
@@ -927,10 +926,10 @@ fn a_region_over_the_pixel_limit_is_too_large() {
     expect_region_error(
         &mut worker,
         &Region::rectangle(2, whole, 300),
-        "RenderTooLarge",
+        ErrorCode::RenderTooLarge,
     );
     // A part of it that fits is drawn.
-    let part = RectPt {
+    let part = PageRect {
         x1: 1000.0,
         y1: 1000.0,
         ..whole
@@ -942,7 +941,7 @@ fn a_region_over_the_pixel_limit_is_too_large() {
 #[test]
 fn bad_regions_are_invalid_params() {
     let mut worker = crop_align();
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 50.0,
         y0: 50.0,
         x1: 200.0,
@@ -952,13 +951,13 @@ fn bad_regions_are_invalid_params() {
     render(&mut worker, &ok);
 
     for bad_rect in [
-        RectPt { x1: 50.0, ..rect },
-        RectPt { y1: 40.0, ..rect },
-        RectPt { x0: -0.6, ..rect },
-        RectPt { y0: -0.6, ..rect },
+        PageRect { x1: 50.0, ..rect },
+        PageRect { y1: 40.0, ..rect },
+        PageRect { x0: -0.6, ..rect },
+        PageRect { y0: -0.6, ..rect },
         // The shown page of page 1 is 579.8 × 822.5 pt.
-        RectPt { x1: 580.4, ..rect },
-        RectPt { y1: 823.1, ..rect },
+        PageRect { x1: 580.4, ..rect },
+        PageRect { y1: 823.1, ..rect },
     ] {
         expect_region_error(
             &mut worker,
@@ -966,14 +965,14 @@ fn bad_regions_are_invalid_params() {
                 rect: bad_rect,
                 ..ok.clone()
             },
-            "InvalidParams",
+            ErrorCode::InvalidParams,
         );
     }
     // Half a point outside is allowed.
     render(
         &mut worker,
         &Region {
-            rect: RectPt {
+            rect: PageRect {
                 x0: -0.4,
                 y1: 822.9,
                 ..rect
@@ -983,10 +982,18 @@ fn bad_regions_are_invalid_params() {
     );
 
     for page in [0, 4] {
-        expect_region_error(&mut worker, &Region { page, ..ok.clone() }, "InvalidParams");
+        expect_region_error(
+            &mut worker,
+            &Region { page, ..ok.clone() },
+            ErrorCode::InvalidParams,
+        );
     }
     for dpi in [0, 35, 1001] {
-        expect_region_error(&mut worker, &Region { dpi, ..ok.clone() }, "InvalidParams");
+        expect_region_error(
+            &mut worker,
+            &Region { dpi, ..ok.clone() },
+            ErrorCode::InvalidParams,
+        );
     }
 }
 
@@ -1004,7 +1011,7 @@ fn bad_image_indices_are_invalid_params() {
                 image_index: Some(image_index),
                 ..photo.clone()
             },
-            "InvalidParams",
+            ErrorCode::InvalidParams,
         );
         expect_error(
             worker.request(
@@ -1014,7 +1021,7 @@ fn bad_image_indices_are_invalid_params() {
                 },
                 RENDER_TIMEOUT,
             ),
-            "InvalidParams",
+            ErrorCode::InvalidParams,
         );
     }
 }
@@ -1033,7 +1040,7 @@ fn the_dpi_range_does_not_apply_to_a_photo_in_its_own_pixels() {
         photo_native: false,
         ..native.clone()
     };
-    expect_region_error(&mut worker, &by_choice, "InvalidParams");
+    expect_region_error(&mut worker, &by_choice, ErrorCode::InvalidParams);
     let sheared = images.iter().find(|i| i.native_size.is_none()).unwrap();
     expect_region_error(
         &mut worker,
@@ -1041,14 +1048,14 @@ fn the_dpi_range_does_not_apply_to_a_photo_in_its_own_pixels() {
             dpi: 0,
             ..Region::photo(1, sheared)
         },
-        "InvalidParams",
+        ErrorCode::InvalidParams,
     );
 }
 
 #[test]
 fn crop_requests_need_an_open_pdf_and_a_page() {
     let mut worker = start();
-    let rect = RectPt {
+    let rect = PageRect {
         x0: 0.0,
         y0: 0.0,
         x1: 10.0,
@@ -1056,7 +1063,7 @@ fn crop_requests_need_an_open_pdf_and_a_page() {
     };
     expect_error(
         worker.request(&Request::PageImages { page: 1 }, RENDER_TIMEOUT),
-        "InvalidParams",
+        ErrorCode::InvalidParams,
     );
     expect_error(
         worker.request(
@@ -1066,19 +1073,19 @@ fn crop_requests_need_an_open_pdf_and_a_page() {
             },
             RENDER_TIMEOUT,
         ),
-        "InvalidParams",
+        ErrorCode::InvalidParams,
     );
     expect_region_error(
         &mut worker,
         &Region::rectangle(1, rect, 72),
-        "InvalidParams",
+        ErrorCode::InvalidParams,
     );
 
     let mut worker = crop_align();
     for page in [0, 4] {
         expect_error(
             worker.request(&Request::PageImages { page }, RENDER_TIMEOUT),
-            "InvalidParams",
+            ErrorCode::InvalidParams,
         );
         expect_error(
             worker.request(
@@ -1088,7 +1095,7 @@ fn crop_requests_need_an_open_pdf_and_a_page() {
                 },
                 RENDER_TIMEOUT,
             ),
-            "InvalidParams",
+            ErrorCode::InvalidParams,
         );
     }
 }
@@ -1103,7 +1110,7 @@ fn thumbnails_are_limited_to_the_page_view_size() {
     assert_eq!(response, Response::Thumbnail);
     expect_error(
         worker.request(&at(PAGE_VIEW_MAX_SIDE + 1), RENDER_TIMEOUT),
-        "InvalidParams",
+        ErrorCode::InvalidParams,
     );
 }
 

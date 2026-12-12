@@ -1,11 +1,11 @@
 //! Choices of the settings panel and what a PDF is written as, per design §6.2, §6.3, §6.9, §7.1.
 
-use pdfconv_core::{OutputPassword, PdfConformance, encrypt_pdf};
+use pdfconv_core::{ErrorCode, OutputPassword, PageSize, PaperSize, PdfConformance, encrypt_pdf};
 use pdfconv_worker::protocol::RenderFormat;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::error::{ErrorCode, IpcError};
+use crate::error::IpcError;
 
 /// Page size choice for image-to-PDF conversion (design §6.2, §7.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -66,6 +66,11 @@ pub fn output_password(
         .map_err(|_| IpcError::from_code(ErrorCode::InvalidParams))
 }
 
+/// The producer written into the document information of every PDF the app makes.
+pub(crate) fn creator() -> String {
+    format!("PDF Converter {}", env!("CARGO_PKG_VERSION"))
+}
+
 /// Encrypts a written PDF when the job has a password. Encryption is neither counted in the
 /// progress nor interrupted by a cancel: a PDF takes about a second even when it is large
 /// (design §6.2).
@@ -74,36 +79,27 @@ pub(super) fn protect_pdf(
     password: Option<&OutputPassword>,
 ) -> Result<Vec<u8>, IpcError> {
     match password {
-        Some(password) => encrypt_pdf(pdf, password)
-            .map_err(|e| IpcError::new(ErrorCode::WriteFailed, e.to_string())),
+        Some(password) => encrypt_pdf(pdf, password).map_err(IpcError::write_failed),
         None => Ok(pdf),
     }
 }
 
 impl PageSizeChoice {
-    /// Converts this choice and an orientation into a [`pdfconv_core::PageSize`] (design §7.1).
+    /// Converts this choice and an orientation into a [`PageSize`] (design §7.1).
     ///
     /// When `self` is [`PageSizeChoice::Fit`], `orientation` is ignored.
-    pub fn to_core(self, orientation: PageOrientationChoice) -> pdfconv_core::PageSize {
-        let orientation = orientation.into();
-        match self {
-            Self::Fit => pdfconv_core::PageSize::Fit,
-            Self::A3 => pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::A3, orientation),
-            Self::A4 => pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::A4, orientation),
-            Self::A5 => pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::A5, orientation),
-            Self::JisB4 => {
-                pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::JisB4, orientation)
-            }
-            Self::JisB5 => {
-                pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::JisB5, orientation)
-            }
-            Self::Letter => {
-                pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::Letter, orientation)
-            }
-            Self::Legal => {
-                pdfconv_core::PageSize::Paper(pdfconv_core::PaperSize::Legal, orientation)
-            }
-        }
+    pub fn to_core(self, orientation: PageOrientationChoice) -> PageSize {
+        let paper = match self {
+            Self::Fit => return PageSize::Fit,
+            Self::A3 => PaperSize::A3,
+            Self::A4 => PaperSize::A4,
+            Self::A5 => PaperSize::A5,
+            Self::JisB4 => PaperSize::JisB4,
+            Self::JisB5 => PaperSize::JisB5,
+            Self::Letter => PaperSize::Letter,
+            Self::Legal => PaperSize::Legal,
+        };
+        PageSize::Paper(paper, orientation.into())
     }
 }
 

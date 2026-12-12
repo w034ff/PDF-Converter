@@ -20,10 +20,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ONNXRUNTIME_RELEASES_URL =
-  "https://github.com/microsoft/onnxruntime/releases";
-const ONNXRUNTIME_TAG_PREFIX = "v";
-const MODEL_RELEASES_URL = "https://github.com/w034ff/PDF-Converter/releases";
+// Both onnxruntime and the model come from this repository's Releases. The
+// onnxruntime archives are repacked from Microsoft's NuGet package (design §8.5).
+const RELEASES_URL = "https://github.com/w034ff/PDF-Converter/releases";
+const ONNXRUNTIME_TAG_PREFIX = "onnxruntime-";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VERSION_FILE = join(ROOT, "scripts", "layout-version.json");
 // Records which version or release is in place, so a matching copy is not
@@ -149,7 +149,7 @@ async function fetchOnnxruntime(os: Os, version: Onnxruntime): Promise<void> {
     return;
   }
 
-  const url = `${ONNXRUNTIME_RELEASES_URL}/download/${ONNXRUNTIME_TAG_PREFIX}${version.version}/${asset.file}`;
+  const url = `${RELEASES_URL}/download/${ONNXRUNTIME_TAG_PREFIX}${version.version}/${asset.file}`;
   const data = await download(url, asset.file, asset.sha256);
 
   const work = mkdtempSync(join(tmpdir(), "onnxruntime-"));
@@ -158,9 +158,8 @@ async function fetchOnnxruntime(os: Os, version: Onnxruntime): Promise<void> {
     writeFileSync(archive, data);
     const unpacked = join(work, "unpacked");
     mkdirSync(unpacked);
-    // Only the files the app ships are extracted (the GPU provider libraries
-    // in the archive are not used). tar detects tgz and zip by itself, on
-    // Linux (GNU tar) and on Windows (bsdtar).
+    // Only the members named in layout-version.json are extracted. tar detects
+    // tgz and zip by itself, on Linux (GNU tar) and on Windows (bsdtar).
     const result = spawnSync(
       "tar",
       [
@@ -207,7 +206,7 @@ async function fetchModel(model: Model): Promise<void> {
     return;
   }
 
-  const url = `${MODEL_RELEASES_URL}/download/${model.release}/${model.file}`;
+  const url = `${RELEASES_URL}/download/${model.release}/${model.file}`;
   const data = await download(url, model.file, model.sha256);
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });

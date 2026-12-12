@@ -5,6 +5,8 @@ import {
   A4,
   areaRows,
   boxPt,
+  BOX_PT_DIGITS,
+  expectBox,
   candidate,
   clientAt,
   dragFromTo,
@@ -69,15 +71,6 @@ function handle(id: string): HTMLElement {
     throw new Error(`no handle ${id}`);
   }
   return found;
-}
-
-function expectBox(
-  element: HTMLElement,
-  expected: readonly [number, number, number, number],
-) {
-  boxPt(element).forEach((value, index) => {
-    expect(value).toBeCloseTo(expected[index], 3);
-  });
 }
 
 /** The area with `key`; the page stacks them by size, not by key. */
@@ -525,7 +518,7 @@ describe("calling a drag off", () => {
     await flush();
     expect(rowText(areaRows()[0])).toContain("417 × 208");
     const [x0] = boxPt(theArea());
-    expect(x0).toBeCloseTo(50, 3);
+    expect(x0).toBeCloseTo(50, BOX_PT_DIGITS);
   });
 
   it("is done by a conversion starting", async () => {
