@@ -18,11 +18,15 @@ Rules for the implementer of this repository. Read this file and the documents b
 - Before writing the report, run every command in `docs/work-plan.md` §5 and make sure all of them pass.
 - Never push and never open a PR. The reviewer reviews your branch locally, and the PR is opened from it once the review passes (`docs/work-plan.md` §2).
 
+## Requests in chat
+
+When the owner asks for a change in the chat instead of giving a task ID, first reply with a short plan: what you will change, and any statement in `docs/design.md` or `docs/design/` it would go against. Change files only after the owner's go-ahead. Then work as for a task: a branch of its own, the report, and no push or PR.
+
 ## When to stop and ask
 
 Stop and report with status 中断 when any condition in `docs/work-plan.md` §2.2 applies. In short:
 
-- a change would go against a decision in `docs/design.md`;
+- a change would go against a decision in `docs/design.md` or `docs/design/`, including the rules for screens (what is shown, where, in which order);
 - you need a new or updated dependency, a different Rust version, a tool, network access, or a command your permissions deny;
 - the documents disagree with the actual code or a library's API;
 - the same failure (build, test, clippy, hook) survives three attempts to fix it;
