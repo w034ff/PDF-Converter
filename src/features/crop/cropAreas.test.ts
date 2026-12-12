@@ -286,6 +286,36 @@ describe("areasByPage", () => {
   });
 });
 
+describe("areasByPage within a page", () => {
+  // The tall chart, when checked, starts a row holding the other two.
+  const chart = area({ key: 1, rectPt: [250, 470, 330, 700] });
+  const figure = area({ key: 2, rectPt: [400, 490, 520, 560] });
+  const table = area({ key: 3, rectPt: [60, 610, 200, 680] });
+  const keys = (areas: CropArea[]) =>
+    areasByPage(areas)[0].areas.map((a) => a.key);
+
+  it("lists the checked areas in export order", () => {
+    expect(keys([chart, figure, table])).toEqual([3, 1, 2]);
+  });
+
+  it("puts an unchecked area where it would go if it were checked", () => {
+    // Unchecked, the chart no longer joins the others in a row: the figure
+    // comes first, and the chart keeps the second place it had.
+    expect(keys([{ ...chart, checked: false }, figure, table])).toEqual([
+      2, 1, 3,
+    ]);
+  });
+
+  it("puts an unchecked area below every checked one last", () => {
+    const footer = area({
+      key: 4,
+      rectPt: [60, 750, 200, 800],
+      checked: false,
+    });
+    expect(keys([footer, chart, figure, table])).toEqual([3, 1, 2, 4]);
+  });
+});
+
 describe("areasInListOrder", () => {
   it("goes by page, and by key within a page", () => {
     const areas = [

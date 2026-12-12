@@ -243,7 +243,37 @@ export function pageExportNumbers(
   );
 }
 
-/** The areas in the order the list shows them: by page, and in position order within a page. */
+/**
+ * The areas of one page in the order the list shows them (design §10.1): the
+ * checked areas in export order, so that their numbers go up the list, and
+ * each unchecked area where it would go if it were checked, between the
+ * numbers it would sit between.
+ *
+ * Areas level with each other keep the order they were added in.
+ */
+function pageListOrder(pageAreas: readonly CropArea[]): CropArea[] {
+  const byKey = [...pageAreas].sort((a, b) => a.key - b.key);
+  const checked = areasInPositionOrder(byKey.filter((area) => area.checked));
+  // before[i]: the unchecked areas that go just before checked[i]; the last
+  // slot is for those after every checked area.
+  const before: CropArea[][] = Array.from(
+    { length: checked.length + 1 },
+    () => [],
+  );
+  for (const area of areasInPositionOrder(
+    byKey.filter((other) => !other.checked),
+  )) {
+    const withIt = areasInPositionOrder(
+      byKey.filter((other) => other.checked || other === area),
+    );
+    before[withIt.indexOf(area)].push(area);
+  }
+  return before.flatMap((slot, index) =>
+    index < checked.length ? [...slot, checked[index]] : slot,
+  );
+}
+
+/** The areas in the order the list shows them: by page, and `pageListOrder` within a page. */
 export function areasInListOrder(areas: readonly CropArea[]): CropArea[] {
   return areasByPage(areas).flatMap((group) => group.areas);
 }
@@ -265,8 +295,6 @@ export function areasByPage(
     .sort(([a], [b]) => a - b)
     .map(([page, pageAreas]) => ({
       page,
-      // By key first, so that areas level with each other keep the order
-      // they were added in.
-      areas: areasInPositionOrder(pageAreas.sort((a, b) => a.key - b.key)),
+      areas: pageListOrder(pageAreas),
     }));
 }

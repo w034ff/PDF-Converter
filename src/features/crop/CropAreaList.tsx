@@ -268,7 +268,7 @@ function CropPageGroup({ pdf, page, areas }: CropPageGroupProps) {
 
 /**
  * The areas under a heading for each page (mockup `CropA`): by page and,
- * within a page, in export position order (design §6.4).
+ * within a page, in the order of their export numbers (`areasByPage`).
  */
 export function CropAreaList({ pdf }: { pdf: CropPdf }) {
   const { crop, job } = useAppState();
