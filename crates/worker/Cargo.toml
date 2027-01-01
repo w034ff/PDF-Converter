@@ -33,7 +33,7 @@ serde_json = "1"
 # Reads the link annotations of organize outputs back in the tests, so they
 # compare values rather than how lopdf spells a number. Same version and
 # features as crates/core, so no second copy is built.
-lopdf = { version = "0.47.0", default-features = false }
+lopdf = { version = "0.48.0", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rlimit = "0.12"
